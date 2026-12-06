@@ -35,7 +35,10 @@ function updater_test_reset(): void {
 	$GLOBALS['up_options']     = [];
 	$GLOBALS['up_autoload']    = [];
 	$GLOBALS['up_transients']  = [];
-	$GLOBALS['up_site']        = [ 'update_plugins' => (object) [ 'response' => [] ] ];
+	$GLOBALS['up_site']        = [
+		'update_plugins' => (object) [ 'response' => [] ],
+		'update_themes'  => (object) [ 'response' => [] ],
+	];
 	$GLOBALS['up_requests']    = [];
 	$GLOBALS['up_cron']        = [];
 	$GLOBALS['up_deactivate']  = [];
@@ -48,6 +51,7 @@ function updater_test_reset(): void {
 	$GLOBALS['up_logged_in']   = true;
 	$GLOBALS['up_scripts']     = [];
 	$GLOBALS['up_routes']      = [];
+	$GLOBALS['up_pages']       = [];
 	$GLOBALS['up_dns']         = [
 		'store.example' => [ '93.184.216.34' ],
 		'site.test'     => [ '127.0.0.1' ],
@@ -414,6 +418,27 @@ if ( ! function_exists( 'get_file_data' ) ) {
 		}
 
 		return $headers;
+	}
+}
+
+// Themes.
+
+if ( ! function_exists( 'get_theme_root' ) ) {
+	function get_theme_root( $stylesheet_or_template = '' ) {
+		return __DIR__ . '/fixtures/themes';
+	}
+}
+
+if ( ! function_exists( 'add_theme_page' ) ) {
+	function add_theme_page( $page_title, $menu_title, $capability, $menu_slug, $callback = '' ) {
+		$GLOBALS['up_pages'][ $menu_slug ] = [
+			'title'      => $page_title,
+			'menu'       => $menu_title,
+			'capability' => $capability,
+			'callback'   => $callback,
+		];
+
+		return 'appearance_page_' . $menu_slug;
 	}
 }
 

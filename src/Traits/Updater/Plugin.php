@@ -1,6 +1,6 @@
 <?php
 /**
- * What the plugin is, and what everything is named.
+ * What the plugin or theme is, and what everything is named.
  *
  * @package   SugarCommerce\Updater
  * @copyright Copyright (c) 2026, ArrayPress Limited
@@ -16,7 +16,8 @@ use SugarCommerce\Updater\Labels;
 use WP_Error;
 
 /**
- * The plugin's names, headers and addresses, its words, and its errors.
+ * The plugin's or theme's names, headers and addresses, its words, and
+ * its errors.
  */
 trait Plugin {
 
@@ -60,7 +61,27 @@ trait Plugin {
 	}
 
 	/**
-	 * The plugin's name: as configured, or its `Plugin Name` header.
+	 * The theme's folder name -- its stylesheet, what WordPress keys its
+	 * updates by -- or '' for a plugin or a licence on its own.
+	 *
+	 * @return string
+	 */
+	public function stylesheet(): string {
+		return $this->config['theme'];
+	}
+
+	/**
+	 * Whether this is a theme's licence and updates.
+	 *
+	 * @return bool
+	 */
+	public function is_theme(): bool {
+		return '' !== $this->config['theme'];
+	}
+
+	/**
+	 * The plugin's name: as configured, or its `Plugin Name` (a theme's
+	 * `Theme Name`) header.
 	 *
 	 * @return string
 	 */
@@ -93,28 +114,32 @@ trait Plugin {
 	}
 
 	/**
-	 * One of the plugin's own headers.
+	 * One of the plugin's own headers, or the theme's (from its
+	 * style.css).
 	 *
-	 * `Name`, `PluginURI`, `Description`, `Author`, `AuthorURI`,
-	 * `RequiresWP`, `RequiresPHP` or `UpdateURI`.
+	 * `Name`, `PluginURI` (a theme's `ThemeURI`), `Description`, `Author`,
+	 * `AuthorURI`, `RequiresWP`, `RequiresPHP` or `UpdateURI`.
 	 *
 	 * @param string $key The header.
 	 *
 	 * @return string
 	 */
 	public function header( string $key ): string {
-		// A licence with no plugin of its own has no headers.
-		if ( '' === $this->config['file'] ) {
+		$theme = $this->is_theme();
+
+		// A licence with no plugin or theme of its own has no headers.
+		if ( '' === $this->config['file'] && ! $theme ) {
 			return '';
 		}
 
 		$this->headers ??= array_map(
 			'strval',
 			get_file_data(
-				$this->config['file'],
+				$theme ? $this->config['theme_dir'] . '/style.css' : $this->config['file'],
 				[
-					'Name'        => 'Plugin Name',
+					'Name'        => $theme ? 'Theme Name' : 'Plugin Name',
 					'PluginURI'   => 'Plugin URI',
+					'ThemeURI'    => 'Theme URI',
 					'Description' => 'Description',
 					'Author'      => 'Author',
 					'AuthorURI'   => 'Author URI',
@@ -122,7 +147,7 @@ trait Plugin {
 					'RequiresPHP' => 'Requires PHP',
 					'UpdateURI'   => 'Update URI',
 				],
-				'plugin'
+				$theme ? 'theme' : 'plugin'
 			)
 		);
 
@@ -130,18 +155,34 @@ trait Plugin {
 	}
 
 	/**
-	 * Where the licence form lives.
+	 * Where the licence form lives: the `settings_url`, or without one,
+	 * the Plugins screen for a plugin and the page under Appearance for a
+	 * theme.
 	 *
 	 * @return string
 	 */
 	public function settings_url(): string {
-		return '' !== $this->config['settings_url'] ? $this->config['settings_url'] : admin_url( 'plugins.php' );
+		if ( '' !== $this->config['settings_url'] ) {
+			return $this->config['settings_url'];
+		}
+
+		return $this->is_theme() ? admin_url( 'themes.php?page=' . $this->page() ) : admin_url( 'plugins.php' );
 	}
 
 	/**
-	 * The host whose `update_plugins_{host}` filter answers for this
-	 * plugin, or an empty string when updates come through the update
-	 * list instead.
+	 * The `page` of a theme's licence page under Appearance:
+	 * `{slug}-licence`.
+	 *
+	 * @return string
+	 */
+	public function page(): string {
+		return $this->config['slug'] . '-licence';
+	}
+
+	/**
+	 * The host whose `update_plugins_{host}` (a theme's
+	 * `update_themes_{host}`) filter answers for this plugin, or an empty
+	 * string when updates come through the update list instead.
 	 *
 	 * Only when the plugin's `Update URI` header names the store's own
 	 * host. Then WordPress does not ask wordpress.org about the plugin at
@@ -217,7 +258,7 @@ trait Plugin {
 	 * @return string
 	 */
 	public function label( string $key, mixed ...$values ): string {
-		$this->labels ??= array_merge( Labels::defaults(), array_map( 'strval', (array) $this->config['labels'] ) );
+		$this->labels ??= array_merge( Labels::defaults(), $this->is_theme() ? Labels::theme() : [], array_map( 'strval', (array) $this->config['labels'] ) );
 
 		$label = $this->labels[ $key ] ?? $key;
 

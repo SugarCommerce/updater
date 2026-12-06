@@ -87,6 +87,22 @@ trait Setup {
 	private function hook(): void {
 		$basename = $this->config['basename'];
 
+		// A theme: its updates, and a page under Appearance for its box
+		// when it has no page of its own.
+		if ( $this->is_theme() ) {
+			$host = $this->update_host();
+
+			if ( '' !== $host ) {
+				add_filter( 'update_themes_' . $host, [ $this->updates, 'offer_theme' ], 10, 3 );
+			} else {
+				add_filter( 'pre_set_site_transient_update_themes', [ $this->updates, 'themes' ] );
+			}
+
+			if ( ! $this->is_member() && '' === $this->config['settings_url'] ) {
+				add_action( 'admin_menu', [ $this->admin, 'menu' ] );
+			}
+		}
+
 		// A plugin: its updates, its "View details" window, its row.
 		if ( '' !== $this->config['file'] ) {
 			$host = $this->update_host();
@@ -126,6 +142,13 @@ trait Setup {
 			register_deactivation_hook( $this->config['file'], [ $this, 'unschedule' ] );
 		}
 
+		// Switched away from, a theme's code stops loading; its check is
+		// put back on the next admin page if it is still in use, as a
+		// child theme's parent.
+		if ( $this->is_theme() ) {
+			add_action( 'switch_theme', [ $this, 'unschedule' ], 10, 0 );
+		}
+
 		Controller::listen();
 
 		if ( ! isset( self::$listening[ $this->config['prefix'] ] ) ) {
@@ -162,9 +185,13 @@ trait Setup {
 	private static function normalise( array $config ): array {
 		$filled = static fn( string $key ): bool => isset( $config[ $key ] ) && is_scalar( $config[ $key ] ) && '' !== trim( (string) $config[ $key ] );
 
-		// Without a file, a licence on its own: a key for a suite of
-		// plugins, which names itself.
-		$required = $filled( 'file' ) ? [ 'version', 'store', 'product' ] : [ 'slug', 'name', 'store', 'product' ];
+		if ( $filled( 'file' ) && $filled( 'theme' ) ) {
+			throw new InvalidArgumentException( 'Updater::register() needs "file" for a plugin or "theme" for a theme, not both.' );
+		}
+
+		// Without a file or a theme, a licence on its own: a key for a
+		// suite, which names itself.
+		$required = $filled( 'file' ) || $filled( 'theme' ) ? [ 'version', 'store', 'product' ] : [ 'slug', 'name', 'store', 'product' ];
 
 		foreach ( $required as $key ) {
 			if ( ! $filled( $key ) ) {
@@ -188,19 +215,23 @@ trait Setup {
 		$file     = (string) ( $config['file'] ?? '' );
 		$basename = '' !== $file ? plugin_basename( $file ) : '';
 		$folder   = dirname( $basename );
-		$slug     = sanitize_key( (string) ( $config['slug'] ?? ( '.' !== $folder ? $folder : basename( $basename, '.php' ) ) ) );
+		[ $theme, $theme_dir ] = self::theme_folder( (string) ( $config['theme'] ?? '' ) );
+		$named    = '' !== $theme ? $theme : ( '.' !== $folder ? $folder : basename( $basename, '.php' ) );
+		$slug     = sanitize_key( (string) ( $config['slug'] ?? $named ) );
 		$prefix   = sanitize_key( (string) ( $config['prefix'] ?? '' ) );
 		$cache    = (int) ( $config['cache'] ?? Updater::CACHE );
 		$licence  = sanitize_key( (string) ( $config['licence'] ?? '' ) );
 		$check    = (string) ( $config['check'] ?? 'weekly' );
 
-		if ( '' !== $licence && ( '' === $file || $licence === $slug ) ) {
-			throw new InvalidArgumentException( 'Updater::register() needs "licence" to name another plugin\'s licence, for a plugin with a "file".' );
+		if ( '' !== $licence && ( ( '' === $file && '' === $theme ) || $licence === $slug ) ) {
+			throw new InvalidArgumentException( 'Updater::register() needs "licence" to name another licence, for a plugin with a "file" or a "theme".' );
 		}
 
 		return [
 			'file'         => $file,
 			'basename'     => $basename,
+			'theme'        => $theme,
+			'theme_dir'    => $theme_dir,
 			'slug'         => $slug,
 			'licence'      => $licence,
 			'check'        => in_array( $check, self::$checks, true ) ? $check : 'weekly',
@@ -211,7 +242,7 @@ trait Setup {
 			'description'  => (string) ( $config['description'] ?? '' ),
 			'namespace'    => $namespace,
 			'prefix'       => '' !== $prefix ? $prefix : 'sugarcommerce_updater',
-			'capability'   => (string) ( $config['capability'] ?? 'activate_plugins' ),
+			'capability'   => (string) ( $config['capability'] ?? ( '' !== $theme ? 'switch_themes' : 'activate_plugins' ) ),
 			'renew_url'    => esc_url_raw( (string) ( $config['renew_url'] ?? $store ) ),
 			'account_url'  => esc_url_raw( (string) ( $config['account_url'] ?? $store ) ),
 			'settings_url' => esc_url_raw( (string) ( $config['settings_url'] ?? '' ) ),
@@ -220,6 +251,35 @@ trait Setup {
 			'notices'      => (bool) ( $config['notices'] ?? '' === $licence ),
 			'resolver'     => is_callable( $config['resolver'] ?? null ) ? $config['resolver'] : null,
 		];
+	}
+
+	/**
+	 * A theme's folder name and its directory, from `theme`: the
+	 * directory (`__DIR__` in functions.php, get_template_directory()),
+	 * or the folder name (get_template()).
+	 *
+	 * @param string $theme As given; '' for none.
+	 *
+	 * @return array{0: string, 1: string} The folder name and directory, or two empty strings.
+	 *
+	 * @throws InvalidArgumentException When it is not a folder name a theme can have.
+	 */
+	private static function theme_folder( string $theme ): array {
+		$theme = trim( $theme );
+
+		if ( '' === $theme ) {
+			return [ '', '' ];
+		}
+
+		$path   = str_contains( $theme, '/' ) || str_contains( $theme, '\\' );
+		$dir    = $path ? untrailingslashit( wp_normalize_path( $theme ) ) : '';
+		$folder = $path ? basename( $dir ) : $theme;
+
+		if ( 1 !== preg_match( '/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/D', $folder ) ) {
+			throw new InvalidArgumentException( 'Updater::register() needs "theme" to be the theme\'s folder, or its name.' );
+		}
+
+		return [ $folder, $path ? $dir : get_theme_root( $folder ) . '/' . $folder ];
 	}
 
 	/**

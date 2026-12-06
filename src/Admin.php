@@ -29,6 +29,9 @@ use SugarCommerce\Updater\Rest\Controller;
  * The key is never printed: masked while active, and not put back in the
  * box otherwise -- an empty box with a key kept activates that key.
  *
+ * A theme's box goes on a page of its own under Appearance, unless the
+ * theme places it itself (Traits\Admin\Page).
+ *
  * Notices and the plugin row are in Traits\Admin\Notices and Row.
  *
  * Part of Updater; not meant to be used on its own.
@@ -36,6 +39,7 @@ use SugarCommerce\Updater\Rest\Controller;
 final class Admin {
 
 	use Traits\Admin\Notices;
+	use Traits\Admin\Page;
 	use Traits\Admin\Row;
 
 	/**

@@ -43,9 +43,14 @@ use SugarCommerce\Updater\Store\Client;
  * so two plugins that each bundle the library -- or one plugin with three
  * paid add-ons -- never share a key, a cache or a hook.
  *
- * **A suite under one key.** Registered without a `file`, this is a
+ * **A theme.** Registered with `theme` (its folder) in place of `file`,
+ * the same licence and updates are a theme's: new versions on the Themes
+ * and Updates screens, and the box on a page under Appearance unless the
+ * theme places it itself.
+ *
+ * **A suite under one key.** Registered without a `file` or `theme`, this is a
  * licence on its own -- a key, its box, its check, no plugin -- and a
- * plugin registered with `licence` naming it uses that key: no box, key
+ * plugin or theme registered with `licence` naming it uses that key: no box, key
  * or check of its own, updates asked with the suite's key for its own
  * product while the suite's licence is active here, and package() for
  * the download of one not installed yet.
@@ -167,15 +172,17 @@ final class Updater {
 	 *         'product' => 'my-plugin',
 	 *     ] );
 	 *
-	 * Call it from the plugin's main file, or on `plugins_loaded`.
-	 * Registering a slug a second time hands back the first.
+	 * Call it from the plugin's main file, or on `plugins_loaded`; a
+	 * theme from its functions.php, with `theme` => `__DIR__` in place of
+	 * `file`. Registering a slug a second time hands back the first.
 	 *
 	 * @param array<string, mixed> $config See the README for every key.
 	 *
 	 * @return Updater
 	 *
-	 * @throws InvalidArgumentException When `file`, `version`, `store` or
-	 *                                  `product` is missing, or `store` is
+	 * @throws InvalidArgumentException When `version`, `store` or
+	 *                                  `product` is missing, both `file`
+	 *                                  and `theme` are given, or `store` is
 	 *                                  not an https address. A plugin that
 	 *                                  forgot one should find out on its
 	 *                                  author's screen, not a customer's.

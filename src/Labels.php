@@ -91,6 +91,22 @@ final class Labels {
 			'error_no_package'          => __( 'The store has nothing to download for that yet. Try again later, or contact the store.', 'sugarcommerce' ),
 			'error_unreachable'         => __( 'The store could not be reached. Try again in a few minutes.', 'sugarcommerce' ),
 			'error_unknown'             => __( 'The store did not accept the licence key. Try again, or contact the store.', 'sugarcommerce' ),
+
+			// A theme's licence page under Appearance.
+			/* translators: %s: the theme's name. */
+			'page_title'                => __( '%s Licence', 'sugarcommerce' ),
+		];
+	}
+
+	/**
+	 * The words that are different for a theme: those that say "plugin".
+	 *
+	 * @return array<string, string>
+	 */
+	public static function theme(): array {
+		return [
+			'error_product_required'  => __( 'The store could not tell which product this licence is for. Contact the theme\'s author.', 'sugarcommerce' ),
+			'error_location_required' => __( 'The store could not tell which site this is. Contact the theme\'s author.', 'sugarcommerce' ),
 		];
 	}
 }

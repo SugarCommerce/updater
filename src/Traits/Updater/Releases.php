@@ -140,21 +140,27 @@ trait Releases {
 
 	/**
 	 * Forget the kept update answer, here, for every plugin whose licence
-	 * is this one's, and in WordPress's update list, so the next look at
-	 * the Plugins screen asks again.
+	 * is this one's, and in WordPress's update list -- the themes' for a
+	 * theme -- so the next look at the Plugins or Themes screen asks again.
 	 *
 	 * @return void
 	 */
 	private function forget(): void {
+		$lists = [];
+
 		foreach ( [ $this, ...array_values( $this->members() ) ] as $updater ) {
 			$stored             = $updater->stored();
 			$stored['latest']   = null;
 			$stored['retry_at'] = 0;
 
 			$updater->save( $stored );
+
+			$lists[ $updater->is_theme() ? 'update_themes' : 'update_plugins' ] = true;
 		}
 
-		delete_site_transient( 'update_plugins' );
+		foreach ( array_keys( $lists ) as $list ) {
+			delete_site_transient( $list );
+		}
 	}
 
 	/**

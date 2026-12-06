@@ -17,7 +17,10 @@ use stdClass;
 
 /**
  * What WordPress is told about the plugin: whether there is a new version,
- * where to download it, and what the "View details" window says.
+ * where to download it, and what the "View details" window says. A theme
+ * is told about the same way, on `update_themes_{host}` or
+ * `pre_set_site_transient_update_themes`; its details are the `url` the
+ * Themes screen opens, so it has no "View details" window to fill.
  *
  * WordPress asks in one of two ways. A plugin whose `Update URI` header
  * names the store's host is asked about on `update_plugins_{host}`, and
@@ -100,6 +103,64 @@ final class Updates {
 	}
 
 	/**
+	 * Add the theme to the themes' update list as WordPress saves it.
+	 *
+	 * The same as a plugin's, keyed by the theme's folder and each entry
+	 * an array, as WordPress keeps them for themes.
+	 *
+	 * @param mixed $transient The `update_themes` site transient.
+	 *
+	 * @return mixed
+	 */
+	public function themes( mixed $transient ): mixed {
+		if ( ! is_object( $transient ) ) {
+			return $transient;
+		}
+
+		$release = $this->answer();
+		$update  = null === $release ? null : $this->update( $release );
+
+		if ( null === $update ) {
+			return $transient;
+		}
+
+		$theme = $this->updater->stylesheet();
+
+		if ( $this->newer( $release ) ) {
+			$transient->response[ $theme ] = (array) $update;
+			unset( $transient->no_update[ $theme ] );
+		} else {
+			$transient->no_update[ $theme ] = (array) $update;
+			unset( $transient->response[ $theme ] );
+		}
+
+		return $transient;
+	}
+
+	/**
+	 * Answer `update_themes_{host}` for this theme.
+	 *
+	 * As offer() for a plugin: another theme sold from the same store is
+	 * left alone, and WordPress compares the versions itself.
+	 *
+	 * @param mixed  $update     What another callback answered, or false.
+	 * @param mixed  $theme_data The theme's headers.
+	 * @param string $stylesheet The theme's folder.
+	 *
+	 * @return mixed
+	 */
+	public function offer_theme( mixed $update, mixed $theme_data = [], string $stylesheet = '' ): mixed {
+		if ( $stylesheet !== $this->updater->stylesheet() ) {
+			return $update;
+		}
+
+		$release = $this->answer();
+		$offer   = null === $release ? null : $this->update( $release );
+
+		return null === $offer ? $update : (array) $offer;
+	}
+
+	/**
 	 * Fill the "View details" window.
 	 *
 	 * Only for `plugin_information` about this plugin's slug. Without an
@@ -174,6 +235,10 @@ final class Updates {
 	 * What WordPress is told about the newest version, or null when there
 	 * is nothing to tell.
 	 *
+	 * For a theme, what WordPress keeps for one: `theme` (its folder),
+	 * `new_version`, `url` (opened as the version's details), `package`,
+	 * `requires` and `requires_php`.
+	 *
 	 * @param Release $release The newest version.
 	 *
 	 * @return object|null
@@ -185,7 +250,20 @@ final class Updates {
 
 		$update = new stdClass();
 
-		$update->id             = '' !== $this->updater->update_host() ? $this->updater->header( 'UpdateURI' ) : $this->updater->config( 'store' ) . '#' . $this->updater->slug();
+		$update->id = '' !== $this->updater->update_host() ? $this->updater->header( 'UpdateURI' ) : $this->updater->config( 'store' ) . '#' . $this->updater->slug();
+
+		if ( $this->updater->is_theme() ) {
+			$update->theme        = $this->updater->stylesheet();
+			$update->version      = $release->version;
+			$update->new_version  = $release->version;
+			$update->url          = esc_url_raw( $this->either( $release->homepage, $this->homepage() ) );
+			$update->package      = $release->package;
+			$update->requires     = $release->requires;
+			$update->requires_php = $release->requires_php;
+
+			return $this->filtered( $update );
+		}
+
 		$update->slug           = $this->updater->slug();
 		$update->plugin         = $this->updater->basename();
 		$update->version        = $release->version;
@@ -203,13 +281,24 @@ final class Updates {
 		$update->last_updated   = $release->last_updated;
 		$update->upgrade_notice = '' !== $release->upgrade_notice ? wp_kses_post( $release->upgrade_notice ) : '';
 
+		return $this->filtered( $update );
+	}
+
+	/**
+	 * The update, through the `{prefix}_update` filter.
+	 *
+	 * @param object $update The update.
+	 *
+	 * @return object|null
+	 */
+	private function filtered( object $update ): ?object {
 		/**
 		 * Filter what WordPress is told about a new version.
 		 *
 		 * Return false to offer nothing.
 		 *
 		 * @param object  $update  The update.
-		 * @param Updater $updater The plugin.
+		 * @param Updater $updater The plugin or theme.
 		 */
 		$update = apply_filters( $this->updater->hook_name( 'update' ), $update, $this->updater );
 
@@ -259,12 +348,13 @@ final class Updates {
 	}
 
 	/**
-	 * The plugin's home page: its `Plugin URI` header, or the store.
+	 * The plugin's home page: its `Plugin URI` header (a theme's
+	 * `Theme URI`), or the store.
 	 *
 	 * @return string
 	 */
 	private function homepage(): string {
-		$uri = $this->updater->header( 'PluginURI' );
+		$uri = $this->updater->header( $this->updater->is_theme() ? 'ThemeURI' : 'PluginURI' );
 
 		return '' !== $uri ? $uri : (string) $this->updater->config( 'store' );
 	}

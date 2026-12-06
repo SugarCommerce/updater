@@ -1,20 +1,21 @@
 # Updater
 
-Updates for a paid plugin, from the store that sold it.
+Updates for a paid plugin or theme, from the store that sold it.
 
 ## What it does
 
-A plugin sold from your own store does not come from wordpress.org, so
-nothing tells WordPress there is a new version -- and nothing should hand
-the new version to a site whose licence has run out.
+A plugin or theme sold from your own store does not come from
+wordpress.org, so nothing tells WordPress there is a new version -- and
+nothing should hand the new version to a site whose licence has run out.
 
-One call gives the plugin what a paid plugin needs: a box for the licence
+One call gives the plugin (or theme) what a paid one needs: a box for the licence
 key with Activate and Deactivate, new versions on the Plugins and Updates
 screens with the "View details" window filled in, one-click and automatic
 updates through the store's signed download link, and a word to the site's
 owner when the licence is missing, running out, or gone. It talks to a
-SugarCart store's licence API, so any plugin sold from any SugarCart store
-can use it.
+SugarCart store's licence API, so any plugin or theme sold from any
+SugarCart store can use it. The seller's side is SugarCart's guide,
+"Selling plugins and themes with SugarCart".
 
 ## Features
 
@@ -25,7 +26,8 @@ can use it.
 * Turn on the auto-update toggle for your plugin, like any other
 * Say plainly when there is no key, the licence has expired or ends within 30 days, was revoked, or this site was removed from it
 * Check the licence once a week (or daily), so a seat released from the account page, or a renewal, is noticed
-* Sell a suite of plugins under one key: a licence with no plugin of its own, entered once, that every plugin of the suite updates through
+* Sell a theme the same way: new versions on the Themes and Updates screens, and the key box on a page under Appearance (or wherever the theme puts it)
+* Sell a suite of plugins and themes under one key: a licence with no plugin of its own, entered once, that every one of them updates through
 * Leave a store that is down alone for an hour, rather than slowing every page
 * Change every word, and every request, answer and update, through hooks
 
@@ -50,7 +52,8 @@ Updater::register( [
 ] );
 ```
 
-That is all a plugin needs. With no settings page named, the licence key box
+That is all a plugin needs. A theme, in its `functions.php`, gives its
+folder in place of `file` -- see [A theme](#a-theme). With no settings page named, the licence key box
 appears in a row under the plugin on the Plugins screen. To put it on your
 own settings page instead:
 
@@ -87,23 +90,64 @@ host, updates are added to WordPress's update list as it is saved
 (`pre_set_site_transient_update_plugins`), which works too, but leaves
 wordpress.org free to answer for the same folder name.
 
+## A theme
+
+In the theme's `functions.php`:
+
+```php
+use SugarCommerce\Updater\Updater;
+
+Updater::register( [
+	'theme'   => __DIR__,              // or get_template()
+	'version' => wp_get_theme( basename( __DIR__ ) )->get( 'Version' ),
+	'store'   => 'https://store.example',
+	'product' => 'my-theme',
+] );
+```
+
+Everything a plugin gets, a theme gets, except what only the Plugins
+screen has (the row, the Licence link, the "View details" window):
+
+* **Updates** on Appearance › Themes and Dashboard › Updates, through
+  `pre_set_site_transient_update_themes` -- or `update_themes_{host}` when
+  the theme's `Update URI` header (in `style.css`) is on the store's host
+  -- with the auto-update toggle, only while the licence is good, kept and
+  left alone during an outage exactly as a plugin's. What WordPress is told
+  is `theme`, `new_version`, `url`, `package`, `requires` and
+  `requires_php`. "View version details" opens `url`: the store's
+  `homepage` for the product, else the theme's `Theme URI`, else the store.
+* **The box** is on its own page, Appearance › "{Theme Name} Licence"
+  (`themes.php?page={slug}-licence`). To put it in the theme's own options
+  page instead, name that page in `settings_url` and print
+  `$updater->form()` there; no Appearance page is added then.
+* **Notices** on the dashboard, the Themes and Updates screens and the
+  box's page. `capability` is `switch_themes` unless set.
+* **The check** stops when the site switches to another theme, and starts
+  again on the next admin page if the theme is still in use (as a child
+  theme's parent).
+
+The slug is the theme's folder name, so the option is
+`{prefix}_{folder}`. A theme with the same folder name as a plugin using
+the library on the same site needs its own `slug`.
+
 ## Configuration
 
 | Key | Default | |
 |---|---|---|
-| `file` | (required) | The plugin's main file, `__FILE__` |
+| `file` | (a plugin) | The plugin's main file, `__FILE__` |
+| `theme` | (a theme) | The theme's folder, `__DIR__` in its `functions.php`, or its folder name |
 | `version` | (required) | The version installed |
 | `store` | (required) | The store's https address |
 | `product` | (required) | The store's product id or slug |
-| `slug` | the plugin's folder | What the plugin is known by; the registry key |
-| `name` | the `Plugin Name` header | Used in notices and the "View details" window |
+| `slug` | the plugin's or theme's folder | What it is known by; the registry key |
+| `name` | the `Plugin Name` (`Theme Name`) header | Used in notices and the "View details" window |
 | `description` | the `Description` header | The "View details" window's Description tab |
 | `namespace` | `sugarcart/v1` | The store's REST namespace, like `sugarcart/v1` |
 | `prefix` | `sugarcommerce_updater` | What hooks and the option are named from |
-| `capability` | `activate_plugins` | Who sees the form, the notices and the row, and may use them (and the REST routes) |
+| `capability` | `activate_plugins` (`switch_themes` for a theme) | Who sees the form, the notices and the row, and may use them (and the REST routes) |
 | `renew_url` | the store | Where Renew Licence goes |
 | `account_url` | the store | Where View Your Account goes, for a revoked key |
-| `settings_url` | the Plugins screen | Where the licence box lives |
+| `settings_url` | the Plugins screen (a theme: its Appearance page) | Where the licence box lives |
 | `cache` | `21600` (six hours) | How long the store's update answer is kept, at most twelve hours |
 | `labels` | | Words to replace; see [Words](#words) |
 | `notices` | `true` (`false` for a suite's plugin) | Whether to show the licence notices |
@@ -111,8 +155,10 @@ wordpress.org free to answer for the same folder name.
 | `licence` | | The slug of the suite licence this plugin uses; see [A suite under one key](#a-suite-under-one-key) |
 | `resolver` | DNS | `fn( string $host ): string[]`, every address a host resolves to. For tests |
 
+`version`, `store` and `product` are required, with `file` or `theme`
+(not both); without either, see [A suite under one key](#a-suite-under-one-key).
 `register()` throws an `InvalidArgumentException` when a required key is
-missing, `store` is not an https address, or `namespace` is not a REST
+missing, both `file` and `theme` are given, `theme` is not a folder name, `store` is not an https address, or `namespace` is not a REST
 namespace, so a plugin that got one wrong finds out on its author's screen. A
 slug registered twice is the first registration.
 
@@ -257,9 +303,9 @@ linking there, and a Licence link beside Deactivate.
 
 ## A suite under one key
 
-Several plugins sold together under one licence key -- a "Pro" plan with its
-add-ons -- have one box, one key and one check. Register the licence on its
-own, with no `file`; it then needs `slug` and `name`, and adds nothing to the
+Several plugins (or themes) sold together under one licence key -- a "Pro"
+plan with its add-ons -- have one box, one key and one check. Register the
+licence on its own, with no `file` or `theme`; it then needs `slug` and `name`, and adds nothing to the
 Plugins screen or the update list:
 
 ```php
@@ -286,6 +332,9 @@ Updater::register( [
 	'licence' => 'my-suite',
 ] );
 ```
+
+A theme of the suite names it the same way, with `theme` in place of
+`file`, and gets no Appearance page of its own.
 
 Its `key()`, `state()`, `activate()`, `deactivate()`, `check()` and `form()`
 are the suite's, and it keeps no key or check of its own and shows no
@@ -315,7 +364,8 @@ was revoked or had this site released is noticed before an update is
 refused. A store that cannot be reached changes nothing that is known; the
 state's `unreachable_since` says since when, until it answers. It is
 scheduled on activation, kept scheduled while the licence is active or has
-run out, and removed on deactivation of the licence or the plugin.
+run out, and removed on deactivation of the licence or the plugin, or a
+switch away from the theme.
 
 ## Hooks
 
@@ -459,6 +509,15 @@ weekly event's argument. Two plugins bundling this library -- or one plugin
 with three paid add-ons, each registered -- never share a key, a cache or a
 notice. Give each plugin its own `prefix` when its hooks should be its own.
 
+Two sellers' plugins (or a plugin and a theme) each bundling a copy must
+not load one copy's classes from the other: whichever loads first would
+serve both, at its version. Prefix the copy you ship with
+[Strauss](https://github.com/BrianHenryIE/strauss) -- list
+`sugarcommerce/updater` and what it requires (`sugarcommerce/network`,
+`sugarcommerce/plugin`) under `extra.strauss.packages`, with a namespace
+prefix of your own (`MyPlugin\Vendor\`). The REST routes and the script
+are then named for your build too.
+
 ## Security
 
 What each rule defends against:
@@ -477,7 +536,7 @@ What each rule defends against:
 | Folder | |
 |---|---|
 | `src/Updater.php` | The one class a plugin uses; its jobs are traits in `src/Traits/Updater/` |
-| `src/Admin.php`, `src/Updates.php` | The box, notices and row (traits in `src/Traits/Admin/`); what WordPress is told about new versions |
+| `src/Admin.php`, `src/Updates.php` | The box, notices, row and a theme's page (traits in `src/Traits/Admin/`); what WordPress is told about new versions |
 | `src/Rest/` | The box's REST routes |
 | `src/Store/` | Asking the store (`Client`, through network's `SafeUrl`) and reading its answer (`Reader`) |
 | `src/Models/` | Shapes only: `Answer`, `Release`, `Licence`, `Status` |

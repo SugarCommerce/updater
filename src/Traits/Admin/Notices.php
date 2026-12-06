@@ -16,8 +16,8 @@ use SugarCommerce\Updater\Updater;
 
 /**
  * What the form did, and what needs doing: once each, to people with the
- * capability, on the dashboard, the Plugins and Updates screens and the
- * licence's own page -- not on every screen of the admin.
+ * capability, on the dashboard, the Plugins (a theme's Themes) and Updates
+ * screens and the licence's own page -- not on every screen of the admin.
  */
 trait Notices {
 
@@ -168,9 +168,10 @@ trait Notices {
 		 * @param string[] $screens Screen ids.
 		 * @param Updater  $updater The plugin.
 		 */
+		$list    = $this->updater->is_theme() ? 'themes' : 'plugins';
 		$screens = (array) apply_filters(
 			$this->updater->hook_name( 'notice_screens' ),
-			[ 'dashboard', 'plugins', 'update-core', 'dashboard-network', 'plugins-network', 'update-core-network' ],
+			[ 'dashboard', $list, 'update-core', 'dashboard-network', $list . '-network', 'update-core-network' ],
 			$this->updater
 		);
 
@@ -191,7 +192,9 @@ trait Notices {
 	private function on_settings_screen(): bool {
 		global $pagenow;
 
+		// A theme without a page of its own has the one under Appearance.
 		$url = (string) $this->updater->config( 'settings_url' );
+		$url = '' === $url && $this->updater->is_theme() ? $this->updater->settings_url() : $url;
 
 		if ( '' === $url ) {
 			return false;
