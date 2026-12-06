@@ -103,6 +103,11 @@ trait Plugin {
 	 * @return string
 	 */
 	public function header( string $key ): string {
+		// A licence with no plugin of its own has no headers.
+		if ( '' === $this->config['file'] ) {
+			return '';
+		}
+
 		$this->headers ??= array_map(
 			'strval',
 			get_file_data(

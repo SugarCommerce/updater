@@ -24,7 +24,8 @@ can use it.
 * Keep wordpress.org out of it with an `Update URI` header on your store's host
 * Turn on the auto-update toggle for your plugin, like any other
 * Say plainly when there is no key, the licence has expired or ends within 30 days, was revoked, or this site was removed from it
-* Check the licence once a week, so a seat released from the account page is noticed
+* Check the licence once a week (or daily), so a seat released from the account page, or a renewal, is noticed
+* Sell a suite of plugins under one key: a licence with no plugin of its own, entered once, that every plugin of the suite updates through
 * Leave a store that is down alone for an hour, rather than slowing every page
 * Change every word, and every request, answer and update, through hooks
 
@@ -105,7 +106,9 @@ wordpress.org free to answer for the same folder name.
 | `settings_url` | the Plugins screen | Where the licence box lives |
 | `cache` | `21600` (six hours) | How long the store's update answer is kept, at most twelve hours |
 | `labels` | | Words to replace; see [Words](#words) |
-| `notices` | `true` | Whether to show the licence notices |
+| `notices` | `true` (`false` for a suite's plugin) | Whether to show the licence notices |
+| `check` | `weekly` | How often the licence is checked: `hourly`, `twicedaily`, `daily` or `weekly` |
+| `licence` | | The slug of the suite licence this plugin uses; see [A suite under one key](#a-suite-under-one-key) |
 | `resolver` | DNS | `fn( string $host ): string[]`, every address a host resolves to. For tests |
 
 `register()` throws an `InvalidArgumentException` when a required key is
@@ -140,7 +143,9 @@ $updater->latest( true );         // ... asked for again
 | `expires_at` | When the licence ends, as a timestamp, or null for never |
 | `activations` | Sites it is active on |
 | `max` | Sites it allows, or null for any number |
-| `checked_at` | When the store was last asked |
+| `checked_at` | When the store last answered |
+| `activated_at` | When this site first held a seat with this key; null when it never has (a key pasted after it had run out) |
+| `unreachable_since` | When the check first failed to reach the store, while it still does; null once it answers |
 
 Everything is kept in one option that is not loaded on every page,
 `{prefix}_{slug}` with the slug's hyphens as underscores. Whatever the store
@@ -168,6 +173,7 @@ message is a sentence for the person in front of it:
 | `key_required` | Enter a licence key first. |
 | `product_required`, `location_required` | The store could not tell which product / site this is. Contact the plugin's author. |
 | `no_key` | There is no licence key on this site yet. |
+| `no_package` | The store has nothing to download for that yet. Try again later, or contact the store. |
 | `unreachable` | The store could not be reached. Try again in a few minutes. |
 | anything else | The store did not accept the licence key. Try again, or contact the store. |
 
@@ -249,13 +255,67 @@ Under the plugin on the Plugins screen: with no `settings_url`, a row that
 is the licence box; with one, a row for no key or an expired licence,
 linking there, and a Licence link beside Deactivate.
 
-## The weekly check
+## A suite under one key
 
-While the licence is active, a weekly event (`{prefix}_check`, with the slug
-as its argument) asks the store whether the key is still good, so a licence
-that ran out, was revoked or had this site released is noticed before an
-update is refused. It is scheduled on activation, kept scheduled while the
-licence is active, and removed on deactivation of the licence or the plugin.
+Several plugins sold together under one licence key -- a "Pro" plan with its
+add-ons -- have one box, one key and one check. Register the licence on its
+own, with no `file`; it then needs `slug` and `name`, and adds nothing to the
+Plugins screen or the update list:
+
+```php
+$pro = Updater::register( [
+	'slug'         => 'my-suite',
+	'name'         => 'My Suite Pro',
+	'store'        => 'https://store.example',
+	'product'      => 'my-suite',        // the store's product the key was sold for
+	'settings_url' => admin_url( 'admin.php?page=my-suite' ),
+	'check'        => 'daily',
+] );
+
+echo $pro->form();                     // the one box
+```
+
+Each plugin of the suite names it in `licence`:
+
+```php
+Updater::register( [
+	'file'    => __FILE__,
+	'version' => MY_ADDON_VERSION,
+	'store'   => 'https://store.example',
+	'product' => 'my-addon',             // its own product at the store
+	'licence' => 'my-suite',
+] );
+```
+
+Its `key()`, `state()`, `activate()`, `deactivate()`, `check()` and `form()`
+are the suite's, and it keeps no key or check of its own and shows no
+notices (`notices` to change that). Its updates are asked with the suite's
+key, for its own product and version, only while the suite's licence is
+active here; what the store says then is not kept as the suite's state.
+Activating or deactivating the suite forgets every member's kept answer.
+
+A plugin of the suite that is not installed yet has no updater to ask.
+`$pro->package( 'my-addon' )` asks the store for its download link -- every
+time, for a key active here, held to the same rule as an update's (https, on
+the store's host) -- to hand to WordPress's `Plugin_Upgrader`. A `WP_Error`
+otherwise: `no_key`, the licence's state (`expired`, `revoked`…), the store's
+refusal, or `no_package` when it has nothing to download.
+
+The store has to take the suite's key for each plugin's product. A
+SugarCart store does that for a bundle sold with one key for everything:
+the key is for the bundle and every product it includes, and a site holding
+the bundle's seat holds it for each of them.
+
+## The scheduled check
+
+While the licence is active, or has run out, an event (`{prefix}_check`,
+with the slug as its argument, `check` apart -- weekly unless set) asks the
+store whether the key is still good, so a licence that ran out, was renewed,
+was revoked or had this site released is noticed before an update is
+refused. A store that cannot be reached changes nothing that is known; the
+state's `unreachable_since` says since when, until it answers. It is
+scheduled on activation, kept scheduled while the licence is active or has
+run out, and removed on deactivation of the licence or the plugin.
 
 ## Hooks
 
@@ -354,7 +414,7 @@ add_filter( 'myplugin_notice_screens', fn( array $screens ) => [ 'plugins' ] );
 
 ### `{prefix}_check`
 
-The weekly event. Run it yourself with `do_action( 'myplugin_check', 'my-plugin' )`.
+The scheduled check. Run it yourself with `do_action( 'myplugin_check', 'my-plugin' )`.
 
 ## Words
 

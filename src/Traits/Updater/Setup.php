@@ -1,6 +1,6 @@
 <?php
 /**
- * Configuration, hooks and the weekly event.
+ * Configuration, hooks and the scheduled check.
  *
  * @package   SugarCommerce\Updater
  * @copyright Copyright (c) 2026, ArrayPress Limited
@@ -19,13 +19,21 @@ use SugarCommerce\Updater\Updater;
 
 /**
  * Checking what register() was given, attaching what it needs, and keeping
- * the weekly check scheduled while the licence is active.
+ * the check scheduled while the licence is active or has run out.
  */
 trait Setup {
 
 	/**
-	 * Keep the weekly check scheduled while the licence is active. What
-	 * runs on `admin_init`.
+	 * How often the licence may be checked: WordPress's own schedules.
+	 *
+	 * @var string[]
+	 */
+	private static array $checks = [ 'hourly', 'twicedaily', 'daily', 'weekly' ];
+
+	/**
+	 * Keep the check scheduled while the licence is active, or has run
+	 * out -- so a renewal at the store is noticed. What runs on
+	 * `admin_init`.
 	 *
 	 * @return void
 	 */
@@ -36,13 +44,13 @@ trait Setup {
 			return;
 		}
 
-		if ( 'active' === $this->state()['status'] ) {
+		if ( in_array( $this->state()['status'], [ 'active', 'expired' ], true ) ) {
 			$this->schedule();
 		}
 	}
 
 	/**
-	 * Stop the weekly check. What runs when the plugin is deactivated.
+	 * Stop the check. What runs when the plugin is deactivated.
 	 *
 	 * @return void
 	 */
@@ -51,16 +59,23 @@ trait Setup {
 	}
 
 	/**
-	 * Start the weekly check, unless it is already scheduled.
+	 * Start the check, `check` apart (weekly unless set), unless it is
+	 * already scheduled.
 	 *
 	 * @return void
 	 */
 	private function schedule(): void {
-		$hook = $this->hook_name( 'check' );
-		$args = [ $this->config['slug'] ];
+		$hook  = $this->hook_name( 'check' );
+		$args  = [ $this->config['slug'] ];
+		$every = $this->config['check'];
+		$after = [
+			'hourly'     => HOUR_IN_SECONDS,
+			'twicedaily' => 12 * HOUR_IN_SECONDS,
+			'daily'      => DAY_IN_SECONDS,
+		][ $every ] ?? WEEK_IN_SECONDS;
 
 		if ( false === wp_next_scheduled( $hook, $args ) ) {
-			wp_schedule_event( time() + WEEK_IN_SECONDS, 'weekly', $hook, $args );
+			wp_schedule_event( time() + $after, $every, $hook, $args );
 		}
 	}
 
@@ -70,16 +85,32 @@ trait Setup {
 	 * @return void
 	 */
 	private function hook(): void {
-		$host     = $this->update_host();
 		$basename = $this->config['basename'];
 
-		if ( '' !== $host ) {
-			add_filter( 'update_plugins_' . $host, [ $this->updates, 'offer' ], 10, 3 );
-		} else {
-			add_filter( 'pre_set_site_transient_update_plugins', [ $this->updates, 'transient' ] );
+		// A plugin: its updates, its "View details" window, its row.
+		if ( '' !== $this->config['file'] ) {
+			$host = $this->update_host();
+
+			if ( '' !== $host ) {
+				add_filter( 'update_plugins_' . $host, [ $this->updates, 'offer' ], 10, 3 );
+			} else {
+				add_filter( 'pre_set_site_transient_update_plugins', [ $this->updates, 'transient' ] );
+			}
+
+			add_filter( 'plugins_api', [ $this->updates, 'info' ], 20, 3 );
+
+			add_action( 'after_plugin_row_' . $basename, [ $this->admin, 'row' ], 10, 0 );
+			add_filter( 'plugin_action_links_' . $basename, [ $this->admin, 'links' ] );
 		}
 
-		add_filter( 'plugins_api', [ $this->updates, 'info' ], 20, 3 );
+		if ( $this->config['notices'] ) {
+			add_action( 'admin_notices', [ $this->admin, 'notices' ] );
+		}
+
+		// A licence of another's has no key, form or check of its own.
+		if ( $this->is_member() ) {
+			return;
+		}
 
 		// The no-JavaScript form posts to admin-post.php, which fires
 		// admin_init before its own action, so the form is handled there
@@ -91,14 +122,9 @@ trait Setup {
 
 		add_action( 'admin_notices', [ $this->admin, 'outcome' ] );
 
-		if ( $this->config['notices'] ) {
-			add_action( 'admin_notices', [ $this->admin, 'notices' ] );
+		if ( '' !== $this->config['file'] ) {
+			register_deactivation_hook( $this->config['file'], [ $this, 'unschedule' ] );
 		}
-
-		add_action( 'after_plugin_row_' . $basename, [ $this->admin, 'row' ], 10, 0 );
-		add_filter( 'plugin_action_links_' . $basename, [ $this->admin, 'links' ] );
-
-		register_deactivation_hook( $this->config['file'], [ $this, 'unschedule' ] );
 
 		Controller::listen();
 
@@ -134,9 +160,15 @@ trait Setup {
 	 *                                  one to send a licence key to.
 	 */
 	private static function normalise( array $config ): array {
-		foreach ( [ 'file', 'version', 'store', 'product' ] as $required ) {
-			if ( ! isset( $config[ $required ] ) || ! is_scalar( $config[ $required ] ) || '' === trim( (string) $config[ $required ] ) ) {
-				throw new InvalidArgumentException( esc_html( sprintf( 'Updater::register() needs "%s".', $required ) ) );
+		$filled = static fn( string $key ): bool => isset( $config[ $key ] ) && is_scalar( $config[ $key ] ) && '' !== trim( (string) $config[ $key ] );
+
+		// Without a file, a licence on its own: a key for a suite of
+		// plugins, which names itself.
+		$required = $filled( 'file' ) ? [ 'version', 'store', 'product' ] : [ 'slug', 'name', 'store', 'product' ];
+
+		foreach ( $required as $key ) {
+			if ( ! $filled( $key ) ) {
+				throw new InvalidArgumentException( esc_html( sprintf( 'Updater::register() needs "%s".', $key ) ) );
 			}
 		}
 
@@ -153,18 +185,26 @@ trait Setup {
 			throw new InvalidArgumentException( 'Updater::register() needs "namespace" to be a REST namespace, like "sugarcart/v1".' );
 		}
 
-		$file     = (string) $config['file'];
-		$basename = plugin_basename( $file );
+		$file     = (string) ( $config['file'] ?? '' );
+		$basename = '' !== $file ? plugin_basename( $file ) : '';
 		$folder   = dirname( $basename );
 		$slug     = sanitize_key( (string) ( $config['slug'] ?? ( '.' !== $folder ? $folder : basename( $basename, '.php' ) ) ) );
 		$prefix   = sanitize_key( (string) ( $config['prefix'] ?? '' ) );
 		$cache    = (int) ( $config['cache'] ?? Updater::CACHE );
+		$licence  = sanitize_key( (string) ( $config['licence'] ?? '' ) );
+		$check    = (string) ( $config['check'] ?? 'weekly' );
+
+		if ( '' !== $licence && ( '' === $file || $licence === $slug ) ) {
+			throw new InvalidArgumentException( 'Updater::register() needs "licence" to name another plugin\'s licence, for a plugin with a "file".' );
+		}
 
 		return [
 			'file'         => $file,
 			'basename'     => $basename,
 			'slug'         => $slug,
-			'version'      => trim( (string) $config['version'] ),
+			'licence'      => $licence,
+			'check'        => in_array( $check, self::$checks, true ) ? $check : 'weekly',
+			'version'      => trim( (string) ( $config['version'] ?? '' ) ),
 			'store'        => $store,
 			'product'      => trim( (string) $config['product'] ),
 			'name'         => (string) ( $config['name'] ?? '' ),
@@ -177,7 +217,7 @@ trait Setup {
 			'settings_url' => esc_url_raw( (string) ( $config['settings_url'] ?? '' ) ),
 			'cache'        => max( MINUTE_IN_SECONDS, min( Updater::CACHE_LIMIT, $cache ) ),
 			'labels'       => (array) ( $config['labels'] ?? [] ),
-			'notices'      => (bool) ( $config['notices'] ?? true ),
+			'notices'      => (bool) ( $config['notices'] ?? '' === $licence ),
 			'resolver'     => is_callable( $config['resolver'] ?? null ) ? $config['resolver'] : null,
 		];
 	}

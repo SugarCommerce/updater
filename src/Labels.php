@@ -88,6 +88,7 @@ final class Labels {
 			'error_product_required'    => __( 'The store could not tell which product this licence is for. Contact the plugin\'s author.', 'sugarcommerce' ),
 			'error_location_required'   => __( 'The store could not tell which site this is. Contact the plugin\'s author.', 'sugarcommerce' ),
 			'error_no_key'              => __( 'There is no licence key on this site yet.', 'sugarcommerce' ),
+			'error_no_package'          => __( 'The store has nothing to download for that yet. Try again later, or contact the store.', 'sugarcommerce' ),
 			'error_unreachable'         => __( 'The store could not be reached. Try again in a few minutes.', 'sugarcommerce' ),
 			'error_unknown'             => __( 'The store did not accept the licence key. Try again, or contact the store.', 'sugarcommerce' ),
 		];

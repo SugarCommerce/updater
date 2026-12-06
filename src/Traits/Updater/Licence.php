@@ -19,7 +19,10 @@ use SugarCommerce\Updater\Updater;
 use WP_Error;
 
 /**
- * Activate, Deactivate, the weekly check, and what is kept about them.
+ * Activate, Deactivate, the scheduled check, and what is kept about them.
+ *
+ * A plugin whose licence is another's (`licence`) keeps none of this: its
+ * key, its state and the buttons are the other's, asked through holder().
  */
 trait Licence {
 
@@ -31,19 +34,109 @@ trait Licence {
 	 * @return string
 	 */
 	public function key(): string {
+		if ( $this->is_member() ) {
+			return $this->holder()?->key() ?? '';
+		}
+
 		return (string) $this->stored()['key'];
 	}
 
 	/**
 	 * What is known about the licence.
 	 *
-	 * What the store said the last time it was asked; nothing here asks
-	 * it. check() does.
+	 * What the store said the last time it answered; nothing here asks
+	 * it. check() does. `activated_at` is when this site first held a
+	 * seat with this key -- null for a key that has never been active
+	 * here -- and `unreachable_since` when the check first failed to reach
+	 * the store, while it still does.
 	 *
-	 * @return array{status: string, reason: string, expires_at: int|null, activations: int|null, max: int|null, checked_at: int|null}
+	 * @return array{status: string, reason: string, expires_at: int|null, activations: int|null, max: int|null, checked_at: int|null, activated_at: int|null, unreachable_since: int|null}
 	 */
 	public function state(): array {
+		if ( $this->is_member() ) {
+			return $this->holder()?->state() ?? ( new State() )->to_array();
+		}
+
 		return $this->licence()->to_array();
+	}
+
+	/**
+	 * Whether this plugin's licence is another's: one key for a suite of
+	 * plugins, entered once.
+	 *
+	 * @return bool
+	 */
+	public function is_member(): bool {
+		return '' !== $this->config['licence'];
+	}
+
+	/**
+	 * The plugin whose licence this one's is: itself, or the one named in
+	 * `licence` -- null while that one is not registered.
+	 *
+	 * @return Updater|null
+	 */
+	public function holder(): ?Updater {
+		return $this->is_member() ? Updater::get( $this->config['licence'] ) : $this;
+	}
+
+	/**
+	 * The plugins whose licence is this one's.
+	 *
+	 * @return array<string, Updater> By slug.
+	 */
+	public function members(): array {
+		return array_filter(
+			Updater::all(),
+			fn( Updater $updater ): bool => $updater->config( 'licence' ) === $this->config['slug']
+		);
+	}
+
+	/**
+	 * The download link of a product this key is for: the newest version
+	 * of one of a suite's plugins that is not installed yet, to install.
+	 *
+	 * Asked of the store every time, for a key active here; never kept.
+	 *
+	 * @param string $product The store's product id or slug.
+	 *
+	 * @return string|WP_Error The link -- https, on the store's host -- or
+	 *                         why there is none.
+	 */
+	public function package( string $product ): string|WP_Error {
+		$holder = $this->holder();
+		$key    = $this->key();
+
+		if ( null === $holder || '' === $key ) {
+			return $this->error( 'no_key' );
+		}
+
+		$refusal = self::refusal( $this->state() );
+
+		if ( '' !== $refusal ) {
+			return $this->error( $refusal );
+		}
+
+		$answer = $this->client->send(
+			'latest',
+			[
+				'key'      => $key,
+				'product'  => trim( $product ),
+				'location' => $this->location(),
+			]
+		);
+
+		if ( is_wp_error( $answer ) ) {
+			return $answer;
+		}
+
+		if ( ! $answer->ok ) {
+			return $this->error( $answer->reason, $answer->to_array() );
+		}
+
+		$package = $answer->release->package ?? '';
+
+		return '' !== $package ? $package : $this->error( 'no_package' );
 	}
 
 	/**
@@ -59,6 +152,10 @@ trait Licence {
 	 * @return true|WP_Error
 	 */
 	public function activate( #[\SensitiveParameter] string $key = '' ): true|WP_Error {
+		if ( $this->is_member() ) {
+			return $this->holder()?->activate( $key ) ?? $this->error( 'no_key' );
+		}
+
 		$key = trim( sanitize_text_field( $key ) );
 		$key = '' !== $key ? $key : $this->key();
 
@@ -111,6 +208,10 @@ trait Licence {
 	 * @return true|WP_Error
 	 */
 	public function deactivate(): true|WP_Error {
+		if ( $this->is_member() ) {
+			return $this->holder()?->deactivate() ?? $this->error( 'no_key' );
+		}
+
 		$key = $this->key();
 
 		if ( '' === $key ) {
@@ -145,13 +246,20 @@ trait Licence {
 	/**
 	 * Ask the store whether the key is still good, and keep the answer.
 	 *
-	 * What the weekly check runs. Finds out about a licence that ran out,
-	 * was taken away, or had this site's seat released from the account
-	 * page -- without waiting for an update to be refused.
+	 * What the scheduled check runs. Finds out about a licence that ran
+	 * out, was renewed, was taken away, or had this site's seat released
+	 * from the account page -- without waiting for an update to be
+	 * refused. A store that cannot be reached changes nothing that is
+	 * known, but is noted: `unreachable_since` in the state, from the
+	 * first check that failed until one is answered.
 	 *
 	 * @return array The state afterwards. See state().
 	 */
 	public function check(): array {
+		if ( $this->is_member() ) {
+			return $this->holder()?->check() ?? $this->state();
+		}
+
 		$key = $this->key();
 
 		if ( '' === $key ) {
@@ -169,9 +277,35 @@ trait Licence {
 
 		if ( ! is_wp_error( $answer ) && in_array( $answer->reason, Updater::ANSWERS, true ) ) {
 			$this->record( $key, $answer );
+		} elseif ( is_wp_error( $answer ) && 'unreachable' === $answer->get_error_code() ) {
+			$stored = $this->stored();
+
+			if ( (int) $stored['unreachable_since'] < 1 ) {
+				$stored['unreachable_since'] = time();
+				$this->save( $stored );
+			}
 		}
 
 		return $this->state();
+	}
+
+	/**
+	 * Why a licence in this state gets no updates or downloads, as the
+	 * store would say it, or '' for one that does.
+	 *
+	 * @param array $state See state().
+	 *
+	 * @return string
+	 */
+	private static function refusal( array $state ): string {
+		return match ( $state['status'] ) {
+			'active'   => '',
+			'expired'  => 'expired',
+			'revoked'  => 'revoked',
+			'invalid'  => 'not_found',
+			'inactive' => 'location_not_active',
+			default    => 'no_key',
+		};
 	}
 
 	/**
@@ -184,9 +318,12 @@ trait Licence {
 		$status = Status::tryFrom( (string) ( $kept['status'] ?? '' ) ) ?? Status::None;
 		$int    = static fn( mixed $value ): ?int => is_numeric( $value ) ? (int) $value : null;
 
+		$stored = $this->stored();
+		$since  = static fn( mixed $value ): ?int => is_numeric( $value ) && (int) $value > 0 ? (int) $value : null;
+
 		// No key is no licence, whatever was said about the last one.
 		if ( '' === $this->key() ) {
-			$status = Status::None;
+			return new State();
 		}
 
 		return new State(
@@ -195,7 +332,9 @@ trait Licence {
 			$int( $kept['expires_at'] ?? null ),
 			$int( $kept['activations'] ?? null ),
 			$int( $kept['max'] ?? null ),
-			$int( $kept['checked_at'] ?? null )
+			$int( $kept['checked_at'] ?? null ),
+			$since( $stored['activated_at'] ),
+			$since( $stored['unreachable_since'] )
 		);
 	}
 
@@ -239,10 +378,23 @@ trait Licence {
 		$previous = $this->state();
 		$stored   = $this->stored();
 		$license  = $answer->license ?? [];
+		$status   = Status::for_reason( $answer->reason );
 
-		$stored['key']   = $key;
+		// When this site first held a seat with this key: forgotten with
+		// the key it was for. A key that has run out stays usable -- as
+		// far as the plugin decides -- only where it was active before.
+		if ( $key !== $stored['key'] ) {
+			$stored['activated_at'] = 0;
+		}
+
+		if ( Status::Active === $status && (int) $stored['activated_at'] < 1 ) {
+			$stored['activated_at'] = time();
+		}
+
+		$stored['unreachable_since'] = 0;
+		$stored['key']               = $key;
 		$stored['state'] = ( new State(
-			Status::for_reason( $answer->reason ),
+			$status,
 			$answer->reason,
 			$license['expires_at'] ?? null,
 			$license['activations'] ?? null,
@@ -269,17 +421,19 @@ trait Licence {
 	/**
 	 * Everything kept for this plugin.
 	 *
-	 * @return array{key: string, state: array, latest: array|null, retry_at: int}
+	 * @return array{key: string, state: array, latest: array|null, retry_at: int, activated_at: int, unreachable_since: int}
 	 */
 	private function stored(): array {
 		$stored = get_option( $this->id(), [] );
 
 		return array_merge(
 			[
-				'key'      => '',
-				'state'    => [],
-				'latest'   => null,
-				'retry_at' => 0,
+				'key'               => '',
+				'state'             => [],
+				'latest'            => null,
+				'retry_at'          => 0,
+				'activated_at'      => 0,
+				'unreachable_since' => 0,
 			],
 			is_array( $stored ) ? $stored : []
 		);

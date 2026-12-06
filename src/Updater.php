@@ -43,6 +43,13 @@ use SugarCommerce\Updater\Store\Client;
  * so two plugins that each bundle the library -- or one plugin with three
  * paid add-ons -- never share a key, a cache or a hook.
  *
+ * **A suite under one key.** Registered without a `file`, this is a
+ * licence on its own -- a key, its box, its check, no plugin -- and a
+ * plugin registered with `licence` naming it uses that key: no box, key
+ * or check of its own, updates asked with the suite's key for its own
+ * product while the suite's licence is active here, and package() for
+ * the download of one not installed yet.
+ *
  * The jobs are in traits: Traits\Updater\Licence (the key and the seat),
  * Releases (the newest version), Plugin (what the plugin is and is called)
  * and Setup (configuration, hooks, the weekly event).
@@ -224,7 +231,7 @@ final class Updater {
 	}
 
 	/**
-	 * The weekly check. What the scheduled event runs.
+	 * The scheduled check. What the event runs.
 	 *
 	 * @param mixed $slug The plugin it is for.
 	 *
@@ -265,6 +272,10 @@ final class Updater {
 	 * @return string
 	 */
 	public function form( array $args = [] ): string {
+		if ( $this->is_member() ) {
+			return $this->holder()?->form( $args ) ?? '';
+		}
+
 		return $this->admin->form( $args );
 	}
 

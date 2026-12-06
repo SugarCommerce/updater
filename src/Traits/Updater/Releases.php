@@ -42,6 +42,11 @@ trait Releases {
 	 * error saying so, and is kept as the licence's state too. Deactivated
 	 * here, the store is not asked.
 	 *
+	 * A plugin whose licence is another's asks with that key, about its own
+	 * product and version, only while that licence is active here; what
+	 * the store says about the key is the other's to keep, from its own
+	 * check.
+	 *
 	 * @param bool $force Ask the store even when an answer is kept.
 	 *
 	 * @return array|WP_Error
@@ -65,6 +70,10 @@ trait Releases {
 
 		if ( '' === $key ) {
 			return $this->error( 'no_key' );
+		}
+
+		if ( $this->is_member() && '' !== self::refusal( $this->state() ) ) {
+			return $this->error( self::refusal( $this->state() ) );
 		}
 
 		// Deactivated here on purpose: there is no seat to update, and the
@@ -114,7 +123,9 @@ trait Releases {
 			return is_wp_error( $answer ) ? $answer : $this->error( $answer->reason, $answer->to_array() );
 		}
 
-		$this->record( $key, $answer );
+		if ( ! $this->is_member() ) {
+			$this->record( $key, $answer );
+		}
 
 		$stored             = $this->stored();
 		$stored['latest']   = [
@@ -128,17 +139,20 @@ trait Releases {
 	}
 
 	/**
-	 * Forget the kept update answer, here and in WordPress's update list,
-	 * so the next look at the Plugins screen asks again.
+	 * Forget the kept update answer, here, for every plugin whose licence
+	 * is this one's, and in WordPress's update list, so the next look at
+	 * the Plugins screen asks again.
 	 *
 	 * @return void
 	 */
 	private function forget(): void {
-		$stored             = $this->stored();
-		$stored['latest']   = null;
-		$stored['retry_at'] = 0;
+		foreach ( [ $this, ...array_values( $this->members() ) ] as $updater ) {
+			$stored             = $updater->stored();
+			$stored['latest']   = null;
+			$stored['retry_at'] = 0;
 
-		$this->save( $stored );
+			$updater->save( $stored );
+		}
 
 		delete_site_transient( 'update_plugins' );
 	}
