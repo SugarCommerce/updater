@@ -14,6 +14,8 @@ namespace SugarCommerce\Updater\Traits\Admin;
 
 /**
  * The row under the plugin, and the Licence link beside Deactivate.
+ *
+ * @since 1.0.0
  */
 trait Row {
 
@@ -25,6 +27,7 @@ trait Row {
 	 * when there is no key or the licence has run out, and links there.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function row(): void {
 		$updater = $this->updater;
@@ -85,6 +88,7 @@ trait Row {
 	 * @param mixed $links The plugin's action links.
 	 *
 	 * @return array
+	 * @since 1.0.0
 	 */
 	public function links( mixed $links ): array {
 		$links = (array) $links;

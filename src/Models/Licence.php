@@ -16,6 +16,8 @@ namespace SugarCommerce\Updater\Models;
  * The licence's state: what the store said the last time it was asked.
  *
  * Updater::state() hands it out as an array, `to_array()`'s shape.
+ *
+ * @since 1.0.0
  */
 final readonly class Licence {
 
@@ -33,6 +35,7 @@ final readonly class Licence {
 	 * @param int|null $unreachable_since When the check first failed to
 	 *                               reach the store, while it still does;
 	 *                               null when the store answered last.
+	 * @since 1.0.0
 	 */
 	public function __construct(
 		public Status $status = Status::None,
@@ -50,6 +53,7 @@ final readonly class Licence {
 	 * As Updater::state() gives it.
 	 *
 	 * @return array{status: string, reason: string, expires_at: int|null, activations: int|null, max: int|null, checked_at: int|null, activated_at: int|null, unreachable_since: int|null}
+	 * @since 1.0.0
 	 */
 	public function to_array(): array {
 		return [

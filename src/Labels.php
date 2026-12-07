@@ -18,6 +18,8 @@ namespace SugarCommerce\Updater;
  * Written for the person who bought the plugin, not the person who wrote
  * it: no status codes, no "API", and what to do next where there is
  * something to do.
+ *
+ * @since 1.0.0
  */
 final class Labels {
 
@@ -25,6 +27,7 @@ final class Labels {
 	 * The defaults, by key.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	public static function defaults(): array {
 		return [
@@ -102,6 +105,7 @@ final class Labels {
 	 * The words that are different for a theme: those that say "plugin".
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	public static function theme(): array {
 		return [

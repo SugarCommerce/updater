@@ -16,6 +16,8 @@ namespace SugarCommerce\Updater\Models;
  * What a `latest` answer says about the newest version, already checked by
  * Store\Reader: every value here is one it let through, so nothing that
  * reads it checks again.
+ *
+ * @since 1.0.0
  */
 final readonly class Release {
 
@@ -37,6 +39,7 @@ final readonly class Release {
 	 * @param array<string, string> $icons          Addresses, by size.
 	 * @param array<string, string> $banners        Addresses, by size.
 	 * @param array<int, array{name: string, url: string, expires_at: int|null}> $files Every file, each link held to the package's rule.
+	 * @since 1.0.0
 	 */
 	public function __construct(
 		public string $version = '',
@@ -61,6 +64,7 @@ final readonly class Release {
 	 * The keys a `latest` answer carries, with what is set.
 	 *
 	 * @return array<string, mixed>
+	 * @since 1.0.0
 	 */
 	public function to_array(): array {
 		return array_filter(

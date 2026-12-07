@@ -58,6 +58,8 @@ use SugarCommerce\Updater\Store\Client;
  * The jobs are in traits: Traits\Updater\Licence (the key and the seat),
  * Releases (the newest version), Plugin (what the plugin is and is called)
  * and Setup (configuration, hooks, the weekly event).
+ *
+ * @since 1.0.0
  */
 final class Updater {
 
@@ -186,6 +188,7 @@ final class Updater {
 	 *                                  not an https address. A plugin that
 	 *                                  forgot one should find out on its
 	 *                                  author's screen, not a customer's.
+	 * @since 1.0.0
 	 */
 	public static function register( array $config ): Updater {
 		$config = self::normalise( $config );
@@ -209,6 +212,7 @@ final class Updater {
 	 * @param string $slug The slug.
 	 *
 	 * @return Updater|null
+	 * @since 1.0.0
 	 */
 	public static function get( string $slug ): ?Updater {
 		return self::$registry[ sanitize_key( $slug ) ] ?? null;
@@ -218,6 +222,7 @@ final class Updater {
 	 * Every registered plugin, by slug.
 	 *
 	 * @return array<string, Updater>
+	 * @since 1.0.0
 	 */
 	public static function all(): array {
 		return self::$registry;
@@ -229,6 +234,7 @@ final class Updater {
 	 * Hooks already attached stay attached.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public static function reset(): void {
 		self::$registry  = [];
@@ -243,6 +249,7 @@ final class Updater {
 	 * @param mixed $slug The plugin it is for.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public static function scheduled( mixed $slug ): void {
 		self::get( (string) $slug )?->check();
@@ -252,6 +259,7 @@ final class Updater {
 	 * Set up.
 	 *
 	 * @param array<string, mixed> $config The configuration, normalised.
+	 * @since 1.0.0
 	 */
 	private function __construct( array $config ) {
 		$this->config  = $config;
@@ -277,6 +285,7 @@ final class Updater {
 	 * @param array{embedded?: bool} $args Arguments.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function form( array $args = [] ): string {
 		if ( $this->is_member() ) {
@@ -291,6 +300,7 @@ final class Updater {
 	 *
 	 * @return string|null Where it redirected to, or null when the request
 	 *                     was not this form's.
+	 * @since 1.0.0
 	 */
 	public function handle(): ?string {
 		return $this->admin->handle();
@@ -301,6 +311,7 @@ final class Updater {
 	 * `{prefix}_notices` filter are considered.
 	 *
 	 * @return array<string, array{type: string, message: string}>
+	 * @since 1.0.0
 	 */
 	public function notices(): array {
 		return $this->admin->due();

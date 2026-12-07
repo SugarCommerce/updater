@@ -35,6 +35,8 @@ use SugarCommerce\Updater\Rest\Controller;
  * Notices and the plugin row are in Traits\Admin\Notices and Row.
  *
  * Part of Updater; not meant to be used on its own.
+ *
+ * @since 1.0.0
  */
 final class Admin {
 
@@ -52,6 +54,7 @@ final class Admin {
 	 * Set up.
 	 *
 	 * @param Updater $updater The plugin.
+	 * @since 1.0.0
 	 */
 	public function __construct( private Updater $updater ) {
 	}
@@ -62,6 +65,7 @@ final class Admin {
 	 * @param array{embedded?: bool} $args Arguments.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function form( array $args = [] ): string {
 		$embedded = ! empty( $args['embedded'] );
@@ -133,6 +137,7 @@ final class Admin {
 	 *
 	 * @return string|null Where it redirected to, or null when the request
 	 *                     was not this form's.
+	 * @since 1.0.0
 	 */
 	public function handle(): ?string {
 		$id = $this->updater->id();
@@ -175,6 +180,7 @@ final class Admin {
 	 * Handle the form, and stop. What admin-post.php and admin_init run.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function listen(): void {
 		if ( null !== $this->handle() ) {
@@ -192,6 +198,7 @@ final class Admin {
 	 * @param true|\WP_Error $result  What it came to.
 	 *
 	 * @return array{type: string, message: string}
+	 * @since 1.0.0
 	 */
 	public static function said( Updater $updater, string $action, true|\WP_Error $result ): array {
 		if ( is_wp_error( $result ) ) {
@@ -213,6 +220,7 @@ final class Admin {
 	 * @param string $key The key.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function mask( #[\SensitiveParameter] string $key ): string {
 		$length = strlen( $key );
@@ -230,6 +238,7 @@ final class Admin {
 	 * the page was open.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function enqueue(): void {
 		Assets::enqueue_built_script( Controller::handle(), __FILE__, 'licence' );
@@ -239,6 +248,7 @@ final class Admin {
 	 * One line saying where the licence stands.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function status(): string {
 		$updater = $this->updater;
@@ -271,6 +281,7 @@ final class Admin {
 	 * @param bool   $embedded Whether it is inside another form.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function button( string $which, string $classes, bool $embedded ): string {
 		return sprintf(
@@ -287,6 +298,7 @@ final class Admin {
 	 * Where the form's outcome waits for this user.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function outcome_key(): string {
 		return $this->updater->id() . '_outcome_' . get_current_user_id();

@@ -22,6 +22,8 @@ namespace SugarCommerce\Updater\Models;
  * - `invalid`  The store does not know the key, for this product.
  * - `inactive` A good key without a seat here: deactivated, released
  *              from the account page, or refused one.
+ *
+ * @since 1.0.0
  */
 enum Status: string {
 
@@ -38,6 +40,7 @@ enum Status: string {
 	 * @param string $reason The store's `reason`.
 	 *
 	 * @return Status
+	 * @since 1.0.0
 	 */
 	public static function for_reason( string $reason ): Status {
 		return match ( $reason ) {

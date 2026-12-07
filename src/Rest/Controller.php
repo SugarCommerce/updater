@@ -38,6 +38,8 @@ use WP_REST_Server;
  *
  * The namespace is named for the build (SugarCommerce\Plugin\Build), so
  * two plugins bundling a copy each answer for their own plugins.
+ *
+ * @since 1.0.0
  */
 final class Controller {
 
@@ -69,6 +71,7 @@ final class Controller {
 	 * Register the routes on rest_api_init, once.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public static function listen(): void {
 		if ( self::$listening ) {
@@ -84,6 +87,7 @@ final class Controller {
 	 * Forget that the routes were hooked. For tests.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public static function reset(): void {
 		self::$listening = false;
@@ -96,6 +100,7 @@ final class Controller {
 	 * @param string $under The namespace to name it from; this class's own when left out.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function prefix( string $under = __NAMESPACE__ ): string {
 		$build = Build::name( $under, self::OWN_SEGMENTS );
@@ -107,6 +112,7 @@ final class Controller {
 	 * The REST namespace: "{prefix}/v1".
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function namespace(): string {
 		return self::prefix() . '/v1';
@@ -116,6 +122,7 @@ final class Controller {
 	 * The script's handle.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function handle(): string {
 		return self::prefix() . '-licence';
@@ -127,6 +134,7 @@ final class Controller {
 	 * @param Updater $updater The plugin.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function path( Updater $updater ): string {
 		return '/' . self::namespace() . '/licences/' . rawurlencode( $updater->slug() );
@@ -136,6 +144,7 @@ final class Controller {
 	 * Register the routes.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public static function register(): void {
 		$embedded = [
@@ -192,6 +201,7 @@ final class Controller {
 	 * @param WP_REST_Request $request The request.
 	 *
 	 * @return true|WP_Error
+	 * @since 1.0.0
 	 */
 	public static function permitted( WP_REST_Request $request ): true|WP_Error {
 		if ( ! is_user_logged_in() ) {
@@ -217,6 +227,7 @@ final class Controller {
 	 * @param WP_REST_Request $request The request.
 	 *
 	 * @return WP_REST_Response
+	 * @since 1.0.0
 	 */
 	public static function read( WP_REST_Request $request ): WP_REST_Response {
 		return self::answer( $request, null );
@@ -228,6 +239,7 @@ final class Controller {
 	 * @param WP_REST_Request $request The request.
 	 *
 	 * @return WP_REST_Response|WP_Error
+	 * @since 1.0.0
 	 */
 	public static function activate( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		$result = self::updater( $request )->activate( (string) $request->get_param( 'key' ) );
@@ -240,11 +252,12 @@ final class Controller {
 	}
 
 	/**
-	 * Deactivate.
+	 * Deactivate: release this site's seat; the key is kept.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 *
 	 * @return WP_REST_Response
+	 * @since 1.0.0
 	 */
 	public static function deactivate( WP_REST_Request $request ): WP_REST_Response {
 		return self::answer( $request, [ 'deactivate', self::updater( $request )->deactivate() ] );
@@ -257,6 +270,7 @@ final class Controller {
 	 * @param array{0: string, 1: true|WP_Error}|null $done    What was done, and what it came to.
 	 *
 	 * @return WP_REST_Response
+	 * @since 1.0.0
 	 */
 	private static function answer( WP_REST_Request $request, ?array $done ): WP_REST_Response {
 		$updater = self::updater( $request );
@@ -289,6 +303,7 @@ final class Controller {
 	 * @param WP_REST_Request $request The request.
 	 *
 	 * @return Updater
+	 * @since 1.0.0
 	 */
 	private static function updater( WP_REST_Request $request ): Updater {
 		return Updater::get( (string) $request->get_param( 'slug' ) ) ?? throw new \LogicException( 'No such plugin.' );
@@ -302,6 +317,7 @@ final class Controller {
 	 * @param int    $status  The HTTP status.
 	 *
 	 * @return WP_Error
+	 * @since 1.0.0
 	 */
 	private static function refusal( string $code, string $message, int $status ): WP_Error {
 		return new WP_Error( $code, $message, [ 'status' => $status ] );

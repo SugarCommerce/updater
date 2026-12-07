@@ -18,6 +18,8 @@ use WP_Error;
 
 /**
  * The store's `latest` answer: asked for, kept, forgotten.
+ *
+ * @since 1.0.0
  */
 trait Releases {
 
@@ -50,6 +52,7 @@ trait Releases {
 	 * @param bool $force Ask the store even when an answer is kept.
 	 *
 	 * @return array|WP_Error
+	 * @since 1.0.0
 	 */
 	public function latest( bool $force = false ): array|WP_Error {
 		$answer = $this->release( $force );
@@ -64,6 +67,7 @@ trait Releases {
 	 * @param bool $force Ask the store even when an answer is kept.
 	 *
 	 * @return Answer|WP_Error
+	 * @since 1.0.0
 	 */
 	public function release( bool $force = false ): Answer|WP_Error {
 		$key = $this->key();
@@ -144,6 +148,7 @@ trait Releases {
 	 * theme -- so the next look at the Plugins or Themes screen asks again.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function forget(): void {
 		$lists = [];
@@ -169,6 +174,7 @@ trait Releases {
 	 * @param Answer $answer The answer.
 	 *
 	 * @return Answer|WP_Error
+	 * @since 1.0.0
 	 */
 	private function outcome( Answer $answer ): Answer|WP_Error {
 		return $answer->ok ? $answer : $this->error( $answer->reason, $answer->to_array() );
@@ -178,6 +184,7 @@ trait Releases {
 	 * Whether this is the Updates screen's "Check again".
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private static function forced(): bool {
 		global $pagenow;

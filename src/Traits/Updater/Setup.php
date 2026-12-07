@@ -20,6 +20,8 @@ use SugarCommerce\Updater\Updater;
 /**
  * Checking what register() was given, attaching what it needs, and keeping
  * the check scheduled while the licence is active or has run out.
+ *
+ * @since 1.0.0
  */
 trait Setup {
 
@@ -36,6 +38,7 @@ trait Setup {
 	 * `admin_init`.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function keep_scheduled(): void {
 		// The schedule is loaded on every request anyway; the licence's
@@ -57,6 +60,7 @@ trait Setup {
 	 * What runs on `admin_init`; nothing is read with it already loaded.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function keep_loaded(): void {
 		$id = $this->id();
@@ -78,6 +82,7 @@ trait Setup {
 	 * Stop the check. What runs when the plugin is deactivated.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function unschedule(): void {
 		wp_clear_scheduled_hook( $this->hook_name( 'check' ), [ $this->config['slug'] ] );
@@ -88,6 +93,7 @@ trait Setup {
 	 * already scheduled.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function schedule(): void {
 		$hook  = $this->hook_name( 'check' );
@@ -108,6 +114,7 @@ trait Setup {
 	 * Attach the hooks.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function hook(): void {
 		$basename = $this->config['basename'];
@@ -191,6 +198,7 @@ trait Setup {
 	 * The kind of site this is, in the store's words.
 	 *
 	 * @return string `production`, `staging` or `local`.
+	 * @since 1.0.0
 	 */
 	private static function environment(): string {
 		return match ( wp_get_environment_type() ) {
@@ -210,6 +218,7 @@ trait Setup {
 	 * @throws InvalidArgumentException When a required key is missing, or
 	 *                                  the store or its namespace is not
 	 *                                  one to send a licence key to.
+	 * @since 1.0.0
 	 */
 	private static function normalise( array $config ): array {
 		$filled = static fn( string $key ): bool => isset( $config[ $key ] ) && is_scalar( $config[ $key ] ) && '' !== trim( (string) $config[ $key ] );
@@ -293,6 +302,7 @@ trait Setup {
 	 * @return array{0: string, 1: string} The folder name and directory, or two empty strings.
 	 *
 	 * @throws InvalidArgumentException When it is not a folder name a theme can have.
+	 * @since 1.0.0
 	 */
 	private static function theme_folder( string $theme ): array {
 		$theme = trim( $theme );
@@ -320,6 +330,7 @@ trait Setup {
 	 * @param string $url The address.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private static function is_store_address( string $url ): bool {
 		if ( null !== ( new SafeUrl( https_only: true ) )->malformed( $url ) ) {

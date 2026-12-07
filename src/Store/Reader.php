@@ -32,6 +32,8 @@ use SugarCommerce\Updater\Models\Release;
  * - Links to show (home page, icons, banners) are http(s) only.
  * - Text is plain and capped; `sections` stay HTML and are kses'd where
  *   they are shown.
+ *
+ * @since 1.0.0
  */
 final class Reader {
 
@@ -62,6 +64,7 @@ final class Reader {
 	 * Set up.
 	 *
 	 * @param string $store The store's address; its host is the only one a download may come from.
+	 * @since 1.0.0
 	 */
 	public function __construct( private readonly string $store ) {
 	}
@@ -72,6 +75,7 @@ final class Reader {
 	 * @param mixed $raw The decoded body, or what a filter returned.
 	 *
 	 * @return Answer|null
+	 * @since 1.0.0
 	 */
 	public function answer( mixed $raw ): ?Answer {
 		if ( ! is_array( $raw ) || ! is_string( $raw['reason'] ?? null ) || 1 !== preg_match( self::REASON, $raw['reason'] ) ) {
@@ -100,6 +104,7 @@ final class Reader {
 	 * @param mixed $url The link.
 	 *
 	 * @return string The link, or '' when it may not.
+	 * @since 1.0.0
 	 */
 	public function package( mixed $url ): string {
 		if ( ! is_string( $url ) || '' === $url || strlen( $url ) > 2048 || 1 === preg_match( '/[\x00-\x20\x7F"\'<>\\\\]/', $url ) ) {
@@ -129,6 +134,7 @@ final class Reader {
 	 * @param mixed $value As sent.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function version( mixed $value ): string {
 		$value = is_scalar( $value ) ? trim( (string) $value ) : '';
@@ -142,6 +148,7 @@ final class Reader {
 	 * @param mixed $value As sent.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function text( mixed $value ): string {
 		if ( ! is_scalar( $value ) || is_bool( $value ) ) {
@@ -164,6 +171,7 @@ final class Reader {
 	 * @param mixed $value As sent.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function line( mixed $value ): string {
 		return sanitize_text_field( self::text( $value ) );
@@ -175,6 +183,7 @@ final class Reader {
 	 * @param mixed $value As sent.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function link( mixed $value ): string {
 		return is_string( $value ) && strlen( $value ) <= 2048 ? esc_url_raw( trim( $value ), [ 'http', 'https' ] ) : '';
@@ -186,6 +195,7 @@ final class Reader {
 	 * @param array<string, mixed> $raw The answer.
 	 *
 	 * @return Release
+	 * @since 1.0.0
 	 */
 	private function release( array $raw ): Release {
 		$sections = [];
@@ -238,6 +248,7 @@ final class Reader {
 	 * @param array<string, mixed> $license As sent.
 	 *
 	 * @return array<string, mixed>
+	 * @since 1.0.0
 	 */
 	private function license( array $license ): array {
 		$int = static fn( mixed $value ): ?int => is_numeric( $value ) ? (int) $value : null;
@@ -258,6 +269,7 @@ final class Reader {
 	 * @param array<string, mixed> $location As sent.
 	 *
 	 * @return array{url: string, active: bool}
+	 * @since 1.0.0
 	 */
 	private function location( array $location ): array {
 		return [
@@ -272,6 +284,7 @@ final class Reader {
 	 * @param mixed $images As sent.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private function images( mixed $images ): array {
 		$clean = [];

@@ -20,6 +20,8 @@ namespace SugarCommerce\Updater\Traits\Admin;
  * one screen for it: Appearance › "{Theme} Licence", the box and nothing
  * else. A theme that names a `settings_url` places the box itself and gets
  * no page.
+ *
+ * @since 1.0.0
  */
 trait Page {
 
@@ -27,6 +29,7 @@ trait Page {
 	 * Add the page under Appearance. What runs on `admin_menu`.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function menu(): void {
 		$title = $this->updater->label( 'page_title', $this->updater->name() );
@@ -38,6 +41,7 @@ trait Page {
 	 * Print the page: a heading, and the box.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function page(): void {
 		if ( ! current_user_can( (string) $this->updater->config( 'capability' ) ) ) {

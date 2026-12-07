@@ -18,6 +18,8 @@ use SugarCommerce\Updater\Updater;
  * What the form did, and what needs doing: once each, to people with the
  * capability, on the dashboard, the Plugins (a theme's Themes) and Updates
  * screens and the licence's own page -- not on every screen of the admin.
+ *
+ * @since 1.0.0
  */
 trait Notices {
 
@@ -25,6 +27,7 @@ trait Notices {
 	 * Show what the form did, on the page it came back to.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function outcome(): void {
 		$key     = $this->outcome_key();
@@ -49,6 +52,7 @@ trait Notices {
 	 * Print the notices that apply, on the screens they belong on.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function notices(): void {
 		if ( ! current_user_can( (string) $this->updater->config( 'capability' ) ) || ! $this->on_notice_screen() ) {
@@ -87,6 +91,7 @@ trait Notices {
 	 * The notice the licence's state calls for, by key. One at most.
 	 *
 	 * @return array<string, array{type: string, message: string}>
+	 * @since 1.0.0
 	 */
 	public function due(): array {
 		$updater = $this->updater;
@@ -157,6 +162,7 @@ trait Notices {
 	 * Whether this screen is one the notices belong on.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private function on_notice_screen(): bool {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
@@ -188,6 +194,7 @@ trait Notices {
 	 * The same admin file, and the same `page` when the address has one.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private function on_settings_screen(): bool {
 		global $pagenow;

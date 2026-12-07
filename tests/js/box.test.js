@@ -48,8 +48,19 @@ function fakeApi( answer ) {
 	return api;
 }
 
+/**
+ * Wait for the promises already queued to settle.
+ *
+ * @return {Promise<void>} Settles on the next turn of the event loop.
+ */
 const settle = () => new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
+/**
+ * Click an element.
+ *
+ * @param {string} selector The element.
+ * @return {MouseEvent} The event, to see whether it was cancelled.
+ */
 const click = ( selector ) => {
 	const event = new window.MouseEvent( 'click', {
 		bubbles: true,
@@ -61,6 +72,9 @@ const click = ( selector ) => {
 	return event;
 };
 
+/**
+ * Unbind what the last test bound; nothing before the first.
+ */
 let unbind = () => {};
 
 beforeEach( () => {

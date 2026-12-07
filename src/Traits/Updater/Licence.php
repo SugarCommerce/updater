@@ -23,6 +23,8 @@ use WP_Error;
  *
  * A plugin whose licence is another's (`licence`) keeps none of this: its
  * key, its state and the buttons are the other's, asked through holder().
+ *
+ * @since 1.0.0
  */
 trait Licence {
 
@@ -32,6 +34,7 @@ trait Licence {
 	 * Never printed: the form shows it masked, the REST route its last four.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function key(): string {
 		if ( $this->is_member() ) {
@@ -51,6 +54,7 @@ trait Licence {
 	 * the store, while it still does.
 	 *
 	 * @return array{status: string, reason: string, expires_at: int|null, activations: int|null, max: int|null, checked_at: int|null, activated_at: int|null, unreachable_since: int|null}
+	 * @since 1.0.0
 	 */
 	public function state(): array {
 		if ( $this->is_member() ) {
@@ -65,6 +69,7 @@ trait Licence {
 	 * plugins, entered once.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public function is_member(): bool {
 		return '' !== $this->config['licence'];
@@ -75,6 +80,7 @@ trait Licence {
 	 * `licence` -- null while that one is not registered.
 	 *
 	 * @return Updater|null
+	 * @since 1.0.0
 	 */
 	public function holder(): ?Updater {
 		return $this->is_member() ? Updater::get( $this->config['licence'] ) : $this;
@@ -84,6 +90,7 @@ trait Licence {
 	 * The plugins whose licence is this one's.
 	 *
 	 * @return array<string, Updater> By slug.
+	 * @since 1.0.0
 	 */
 	public function members(): array {
 		return array_filter(
@@ -102,6 +109,7 @@ trait Licence {
 	 *
 	 * @return string|WP_Error The link -- https, on the store's host -- or
 	 *                         why there is none.
+	 * @since 1.0.0
 	 */
 	public function package( string $product ): string|WP_Error {
 		$holder = $this->holder();
@@ -150,6 +158,7 @@ trait Licence {
 	 *                    again after Deactivate is one click.
 	 *
 	 * @return true|WP_Error
+	 * @since 1.0.0
 	 */
 	public function activate( #[\SensitiveParameter] string $key = '' ): true|WP_Error {
 		if ( $this->is_member() ) {
@@ -206,6 +215,7 @@ trait Licence {
 	 * already released, and that is what was asked for.
 	 *
 	 * @return true|WP_Error
+	 * @since 1.0.0
 	 */
 	public function deactivate(): true|WP_Error {
 		if ( $this->is_member() ) {
@@ -254,6 +264,7 @@ trait Licence {
 	 * first check that failed until one is answered.
 	 *
 	 * @return array The state afterwards. See state().
+	 * @since 1.0.0
 	 */
 	public function check(): array {
 		if ( $this->is_member() ) {
@@ -296,6 +307,7 @@ trait Licence {
 	 * @param array $state See state().
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function refusal( array $state ): string {
 		return match ( $state['status'] ) {
@@ -312,6 +324,7 @@ trait Licence {
 	 * The state, as its model.
 	 *
 	 * @return State
+	 * @since 1.0.0
 	 */
 	private function licence(): State {
 		$kept   = (array) $this->stored()['state'];
@@ -342,6 +355,7 @@ trait Licence {
 	 * Count one activation, unless there have been too many lately.
 	 *
 	 * @return bool False when this one is over the limit.
+	 * @since 1.0.0
 	 */
 	private function attempt(): bool {
 		$name  = $this->id() . '_attempts';
@@ -373,6 +387,7 @@ trait Licence {
 	 * @param Answer $answer The store's answer.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function record( #[\SensitiveParameter] string $key, Answer $answer ): void {
 		$previous = $this->state();
@@ -422,6 +437,7 @@ trait Licence {
 	 * Everything kept for this plugin.
 	 *
 	 * @return array{key: string, state: array, latest: array|null, retry_at: int, activated_at: int, unreachable_since: int}
+	 * @since 1.0.0
 	 */
 	private function stored(): array {
 		$stored = get_option( $this->id(), [] );
@@ -446,6 +462,7 @@ trait Licence {
 	 * @param array $stored Everything kept.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function save( array $stored ): void {
 		update_option( $this->id(), $stored, $this->config['autoload'] );

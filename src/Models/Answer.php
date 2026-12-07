@@ -16,6 +16,8 @@ namespace SugarCommerce\Updater\Models;
  * What the store said, in its own shape -- `ok`, a `reason` to branch on,
  * the licence when there is one -- after Store\Reader has kept only what it
  * could check. Nothing the store sent beyond these keys survives.
+ *
+ * @since 1.0.0
  */
 final readonly class Answer {
 
@@ -27,6 +29,7 @@ final readonly class Answer {
 	 * @param array<string, mixed>|null $license  `status`, `expires_at`, `activations`, `max`, `product_id`, `test`.
 	 * @param array<string, mixed>|null $location `url` and `active`, when a location was asked about.
 	 * @param Release|null              $release  The newest version, on a `latest` answer.
+	 * @since 1.0.0
 	 */
 	public function __construct(
 		public bool $ok,
@@ -42,6 +45,7 @@ final readonly class Answer {
 	 * and the kept update answer have.
 	 *
 	 * @return array<string, mixed>
+	 * @since 1.0.0
 	 */
 	public function to_array(): array {
 		$answer = [

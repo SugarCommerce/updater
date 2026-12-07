@@ -33,6 +33,8 @@ use WP_Error;
  * service); the answer through the Reader (only keys it can check).
  *
  * Part of Updater; not meant to be used on its own.
+ *
+ * @since 1.0.0
  */
 final class Client {
 
@@ -68,6 +70,7 @@ final class Client {
 	 * Set up.
 	 *
 	 * @param Updater $updater The plugin asking.
+	 * @since 1.0.0
 	 */
 	public function __construct( private Updater $updater ) {
 		$this->reader = new Reader( (string) $updater->config( 'store' ) );
@@ -78,6 +81,7 @@ final class Client {
 	 * The guard every request to this plugin's store goes through.
 	 *
 	 * @return SafeUrl
+	 * @since 1.0.0
 	 */
 	public function guard(): SafeUrl {
 		return $this->guard;
@@ -87,6 +91,7 @@ final class Client {
 	 * The Reader for this plugin's store.
 	 *
 	 * @return Reader
+	 * @since 1.0.0
 	 */
 	public function reader(): Reader {
 		return $this->reader;
@@ -99,6 +104,7 @@ final class Client {
 	 * @param array<string, mixed> $body   What to send.
 	 *
 	 * @return Answer|WP_Error
+	 * @since 1.0.0
 	 */
 	public function send( string $action, array $body ): Answer|WP_Error {
 		$args = [
@@ -143,6 +149,7 @@ final class Client {
 	 * @param array|WP_Error $response From the guard.
 	 *
 	 * @return array|WP_Error The answer, checked, as an array.
+	 * @since 1.0.0
 	 */
 	private function read( array|WP_Error $response ): array|WP_Error {
 		if ( is_wp_error( $response ) ) {

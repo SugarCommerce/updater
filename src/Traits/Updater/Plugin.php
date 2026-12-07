@@ -18,6 +18,8 @@ use WP_Error;
 /**
  * The plugin's or theme's names, headers and addresses, its words, and
  * its errors.
+ *
+ * @since 1.0.0
  */
 trait Plugin {
 
@@ -46,6 +48,7 @@ trait Plugin {
 	 * The plugin's slug.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function slug(): string {
 		return $this->config['slug'];
@@ -55,6 +58,7 @@ trait Plugin {
 	 * The plugin's basename, `folder/file.php`.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function basename(): string {
 		return $this->config['basename'];
@@ -65,6 +69,7 @@ trait Plugin {
 	 * updates by -- or '' for a plugin or a licence on its own.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function stylesheet(): string {
 		return $this->config['theme'];
@@ -74,6 +79,7 @@ trait Plugin {
 	 * Whether this is a theme's licence and updates.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public function is_theme(): bool {
 		return '' !== $this->config['theme'];
@@ -84,6 +90,7 @@ trait Plugin {
 	 * `Theme Name`) header.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function name(): string {
 		if ( '' !== $this->config['name'] ) {
@@ -97,6 +104,7 @@ trait Plugin {
 	 * The version installed.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function version(): string {
 		return $this->config['version'];
@@ -108,6 +116,7 @@ trait Plugin {
 	 * @param string $key The key.
 	 *
 	 * @return mixed
+	 * @since 1.0.0
 	 */
 	public function config( string $key ): mixed {
 		return $this->config[ $key ] ?? null;
@@ -123,6 +132,7 @@ trait Plugin {
 	 * @param string $key The header.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function header( string $key ): string {
 		$theme = $this->is_theme();
@@ -160,6 +170,7 @@ trait Plugin {
 	 * theme.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function settings_url(): string {
 		if ( '' !== $this->config['settings_url'] ) {
@@ -174,6 +185,7 @@ trait Plugin {
 	 * `{slug}-licence`.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function page(): string {
 		return $this->config['slug'] . '-licence';
@@ -190,6 +202,7 @@ trait Plugin {
 	 * be offered over it -- and asks this instead.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function update_host(): string {
 		$uri = trim( $this->header( 'UpdateURI' ) );
@@ -211,6 +224,7 @@ trait Plugin {
 	 * @param string $action `activate`, `validate`, `deactivate` or `latest`.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function endpoint( string $action ): string {
 		return sprintf( '%s/wp-json/%s/licenses/%s', $this->config['store'], $this->config['namespace'], rawurlencode( $action ) );
@@ -220,6 +234,7 @@ trait Plugin {
 	 * Where this site is, to the store: its home URL.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function location(): string {
 		return home_url();
@@ -233,6 +248,7 @@ trait Plugin {
 	 * admin-post.php's action is it plus `_license`.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function id(): string {
 		return $this->config['prefix'] . '_' . str_replace( '-', '_', $this->config['slug'] );
@@ -244,6 +260,7 @@ trait Plugin {
 	 * @param string $name The hook, without the prefix.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function hook_name( string $name ): string {
 		return $this->config['prefix'] . '_' . $name;
@@ -256,6 +273,7 @@ trait Plugin {
 	 * @param mixed  ...$values Anything it has placeholders for.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function label( string $key, mixed ...$values ): string {
 		$this->labels ??= array_merge( Labels::defaults(), $this->is_theme() ? Labels::theme() : [], array_map( 'strval', (array) $this->config['labels'] ) );
@@ -276,6 +294,7 @@ trait Plugin {
 	 * @param array|null $answer The store's answer.
 	 *
 	 * @return WP_Error
+	 * @since 1.0.0
 	 */
 	public function error( string $reason, ?array $answer = null ): WP_Error {
 		$key = 'error_' . $reason;
@@ -295,6 +314,7 @@ trait Plugin {
 	 * @param int $timestamp The moment.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function date( int $timestamp ): string {
 		$format = (string) get_option( 'date_format' );

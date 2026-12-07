@@ -35,6 +35,8 @@ use stdClass;
  * the store's own host.
  *
  * Part of Updater; not meant to be used on its own.
+ *
+ * @since 1.0.0
  */
 final class Updates {
 
@@ -42,6 +44,7 @@ final class Updates {
 	 * Set up.
 	 *
 	 * @param Updater $updater The plugin.
+	 * @since 1.0.0
 	 */
 	public function __construct( private Updater $updater ) {
 	}
@@ -52,6 +55,7 @@ final class Updates {
 	 * @param mixed $transient The `update_plugins` site transient.
 	 *
 	 * @return mixed
+	 * @since 1.0.0
 	 */
 	public function transient( mixed $transient ): mixed {
 		if ( ! is_object( $transient ) ) {
@@ -90,6 +94,7 @@ final class Updates {
 	 * @param string $plugin_file The plugin's basename.
 	 *
 	 * @return mixed
+	 * @since 1.0.0
 	 */
 	public function offer( mixed $update, mixed $plugin_data = [], string $plugin_file = '' ): mixed {
 		if ( $plugin_file !== $this->updater->basename() ) {
@@ -111,6 +116,7 @@ final class Updates {
 	 * @param mixed $transient The `update_themes` site transient.
 	 *
 	 * @return mixed
+	 * @since 1.0.0
 	 */
 	public function themes( mixed $transient ): mixed {
 		if ( ! is_object( $transient ) ) {
@@ -148,6 +154,7 @@ final class Updates {
 	 * @param string $stylesheet The theme's folder.
 	 *
 	 * @return mixed
+	 * @since 1.0.0
 	 */
 	public function offer_theme( mixed $update, mixed $theme_data = [], string $stylesheet = '' ): mixed {
 		if ( $stylesheet !== $this->updater->stylesheet() ) {
@@ -172,6 +179,7 @@ final class Updates {
 	 * @param mixed  $args   Its arguments, with the slug.
 	 *
 	 * @return mixed
+	 * @since 1.0.0
 	 */
 	public function info( mixed $result, string $action = '', mixed $args = null ): mixed {
 		$slug = is_object( $args ) ? ( $args->slug ?? '' ) : ( is_array( $args ) ? ( $args['slug'] ?? '' ) : '' );
@@ -222,6 +230,7 @@ final class Updates {
 	 * @param Release $release The newest version.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public function newer( Release $release ): bool {
 		if ( null !== $release->update ) {
@@ -242,6 +251,7 @@ final class Updates {
 	 * @param Release $release The newest version.
 	 *
 	 * @return object|null
+	 * @since 1.0.0
 	 */
 	public function update( Release $release ): ?object {
 		if ( '' === $release->version ) {
@@ -290,6 +300,7 @@ final class Updates {
 	 * @param object $update The update.
 	 *
 	 * @return object|null
+	 * @since 1.0.0
 	 */
 	private function filtered( object $update ): ?object {
 		/**
@@ -309,6 +320,7 @@ final class Updates {
 	 * The newest version, or null when there is none to use.
 	 *
 	 * @return Release|null
+	 * @since 1.0.0
 	 */
 	private function answer(): ?Release {
 		$answer = $this->updater->release();
@@ -327,6 +339,7 @@ final class Updates {
 	 * @param Release $release The newest version.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private function sections( Release $release ): array {
 		$sections    = [];
@@ -352,6 +365,7 @@ final class Updates {
 	 * `Theme URI`), or the store.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function homepage(): string {
 		$uri = $this->updater->header( $this->updater->is_theme() ? 'ThemeURI' : 'PluginURI' );
@@ -366,6 +380,7 @@ final class Updates {
 	 * @param string $fallback When it is empty.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function either( string $value, string $fallback ): string {
 		return '' !== $value ? $value : $fallback;
