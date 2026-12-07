@@ -440,13 +440,14 @@ trait Licence {
 	}
 
 	/**
-	 * Keep it, in one option that is not loaded on every page.
+	 * Keep it, in one option: loaded on every page for a licence read on
+	 * every page (`autoload`), otherwise only when it is asked for.
 	 *
 	 * @param array $stored Everything kept.
 	 *
 	 * @return void
 	 */
 	private function save( array $stored ): void {
-		update_option( $this->id(), $stored, false );
+		update_option( $this->id(), $stored, $this->config['autoload'] );
 	}
 }

@@ -181,6 +181,34 @@ if ( ! function_exists( 'update_option' ) ) {
 	}
 }
 
+if ( ! function_exists( 'add_option' ) ) {
+	function add_option( $key, $value = '', $deprecated = '', $autoload = null ) {
+		if ( array_key_exists( $key, $GLOBALS['up_options'] ) ) {
+			return false;
+		}
+
+		return update_option( $key, $value, $autoload );
+	}
+}
+
+if ( ! function_exists( 'wp_load_alloptions' ) ) {
+	function wp_load_alloptions() {
+		return array_filter( $GLOBALS['up_options'], static fn( $key ): bool => true === ( $GLOBALS['up_autoload'][ $key ] ?? null ), ARRAY_FILTER_USE_KEY );
+	}
+}
+
+if ( ! function_exists( 'wp_set_option_autoload' ) ) {
+	function wp_set_option_autoload( $key, $autoload ) {
+		if ( ! array_key_exists( $key, $GLOBALS['up_options'] ) ) {
+			return false;
+		}
+
+		$GLOBALS['up_autoload'][ $key ] = (bool) $autoload;
+
+		return true;
+	}
+}
+
 if ( ! function_exists( 'get_transient' ) ) {
 	function get_transient( $key ) {
 		return $GLOBALS['up_transients'][ $key ][0] ?? false;

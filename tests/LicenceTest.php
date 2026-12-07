@@ -162,6 +162,57 @@ final class LicenceTest extends TestCase {
 	}
 
 	/**
+	 * A licence read on every page is kept with the options every page
+	 * loads.
+	 */
+	public function test_an_autoload_licence_is_kept_autoloaded(): void {
+		$updater = $this->register(
+			[
+				'prefix'   => 'myshop',
+				'autoload' => true,
+			]
+		);
+
+		$this->activated( $updater );
+
+		$this->assertTrue( $GLOBALS['up_autoload']['myshop_seller'] );
+	}
+
+	/**
+	 * Before any key, an autoload licence's option is made, empty and
+	 * loaded with the others, on the next admin page -- an option that is
+	 * not there is a query on every page that asks; one stored before
+	 * `autoload` was asked for is moved among the loaded ones; and one
+	 * there already is left as it is.
+	 */
+	public function test_an_autoload_licence_is_kept_loaded_from_the_start(): void {
+		$updater = $this->register(
+			[
+				'prefix'   => 'myshop',
+				'autoload' => true,
+			]
+		);
+
+		$hooked = array_merge( ...array_values( $GLOBALS['up_hooks']['admin_init'] ?? [ [] ] ) );
+
+		$this->assertContains( [ $updater, 'keep_loaded' ], array_column( $hooked, 0 ) );
+
+		$updater->keep_loaded();
+
+		$this->assertSame( [], $GLOBALS['up_options']['myshop_seller'] );
+		$this->assertTrue( $GLOBALS['up_autoload']['myshop_seller'] );
+		$this->assertSame( 'none', $updater->state()['status'] );
+
+		$GLOBALS['up_options']['myshop_seller']  = [ 'key' => 'KEY' ];
+		$GLOBALS['up_autoload']['myshop_seller'] = false;
+
+		$updater->keep_loaded();
+
+		$this->assertSame( [ 'key' => 'KEY' ], $GLOBALS['up_options']['myshop_seller'] );
+		$this->assertTrue( $GLOBALS['up_autoload']['myshop_seller'] );
+	}
+
+	/**
 	 * Each environment WordPress knows becomes one the store knows.
 	 *
 	 * @param string $type     wp_get_environment_type().

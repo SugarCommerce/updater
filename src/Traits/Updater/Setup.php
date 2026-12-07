@@ -50,6 +50,31 @@ trait Setup {
 	}
 
 	/**
+	 * Keep an `autoload` licence's option among those WordPress loads on
+	 * every request, there even before a key is entered: a licence read
+	 * on every page (whether an add-on may run) is then never a query of
+	 * its own, and an option that is not there would be one each time.
+	 * What runs on `admin_init`; nothing is read with it already loaded.
+	 *
+	 * @return void
+	 */
+	public function keep_loaded(): void {
+		$id = $this->id();
+
+		if ( array_key_exists( $id, wp_load_alloptions() ) ) {
+			return;
+		}
+
+		if ( false === get_option( $id ) ) {
+			add_option( $id, [], '', true );
+
+			return;
+		}
+
+		wp_set_option_autoload( $id, true );
+	}
+
+	/**
 	 * Stop the check. What runs when the plugin is deactivated.
 	 *
 	 * @return void
@@ -135,6 +160,10 @@ trait Setup {
 		add_action( 'admin_post_' . $this->id() . '_license', [ $this->admin, 'listen' ] );
 		add_action( 'admin_init', [ $this->admin, 'listen' ] );
 		add_action( 'admin_init', [ $this, 'keep_scheduled' ] );
+
+		if ( $this->config['autoload'] ) {
+			add_action( 'admin_init', [ $this, 'keep_loaded' ] );
+		}
 
 		add_action( 'admin_notices', [ $this->admin, 'outcome' ] );
 
@@ -250,6 +279,7 @@ trait Setup {
 			'labels'       => (array) ( $config['labels'] ?? [] ),
 			'notices'      => (bool) ( $config['notices'] ?? '' === $licence ),
 			'resolver'     => is_callable( $config['resolver'] ?? null ) ? $config['resolver'] : null,
+			'autoload'     => (bool) ( $config['autoload'] ?? false ),
 		];
 	}
 

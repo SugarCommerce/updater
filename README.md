@@ -153,6 +153,7 @@ the library on the same site needs its own `slug`.
 | `notices` | `true` (`false` for a suite's plugin) | Whether to show the licence notices |
 | `check` | `weekly` | How often the licence is checked: `hourly`, `twicedaily`, `daily` or `weekly` |
 | `licence` | | The slug of the suite licence this plugin uses; see [A suite under one key](#a-suite-under-one-key) |
+| `autoload` | `false` | Keep the licence's option loaded on every request: for a licence read on every page, such as whether add-ons may run. It is made (empty) on the next admin page when there is none yet, so even no key is not a query |
 | `resolver` | DNS | `fn( string $host ): string[]`, every address a host resolves to. For tests |
 
 `version`, `store` and `product` are required, with `file` or `theme`
