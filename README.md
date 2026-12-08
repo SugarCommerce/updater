@@ -546,7 +546,7 @@ What each rule defends against:
 ## Requirements
 
 * PHP 8.3 or later
-* WordPress 7.1 or later
+* WordPress 7.2 or later
 * A store answering the licence API -- SugarCart, or anything that speaks it
 
 ## License
