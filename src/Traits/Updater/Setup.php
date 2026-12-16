@@ -12,6 +12,7 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\Updater\Traits\Updater;
 
+use Closure;
 use InvalidArgumentException;
 use SugarCommerce\Network\Remote\SafeUrl;
 use SugarCommerce\Updater\Rest\Controller;
@@ -285,7 +286,7 @@ trait Setup {
 			'account_url'  => esc_url_raw( (string) ( $config['account_url'] ?? $store ) ),
 			'settings_url' => esc_url_raw( (string) ( $config['settings_url'] ?? '' ) ),
 			'cache'        => max( MINUTE_IN_SECONDS, min( Updater::CACHE_LIMIT, $cache ) ),
-			'labels'       => (array) ( $config['labels'] ?? [] ),
+			'labels'       => ( $config['labels'] ?? [] ) instanceof Closure ? $config['labels'] : (array) ( $config['labels'] ?? [] ),
 			'notices'      => (bool) ( $config['notices'] ?? '' === $licence ),
 			'resolver'     => is_callable( $config['resolver'] ?? null ) ? $config['resolver'] : null,
 			'autoload'     => (bool) ( $config['autoload'] ?? false ),

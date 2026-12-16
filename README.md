@@ -149,7 +149,7 @@ the library on the same site needs its own `slug`.
 | `account_url` | the store | Where View Your Account goes, for a revoked key |
 | `settings_url` | the Plugins screen (a theme: its Appearance page) | Where the licence box lives |
 | `cache` | `21600` (six hours) | How long the store's update answer is kept, at most twelve hours |
-| `labels` | | Words to replace; see [Words](#words) |
+| `labels` | | Words to replace, or a function that gives them; see [Words](#words) |
 | `notices` | `true` (`false` for a suite's plugin) | Whether to show the licence notices |
 | `check` | `weekly` | How often the licence is checked: `hourly`, `twicedaily`, `daily` or `weekly` |
 | `licence` | | The slug of the suite licence this plugin uses; see [A suite under one key](#a-suite-under-one-key) |
@@ -482,6 +482,14 @@ Updater::register( [
 		'error_not_found' => __( 'We could not find that key. It is in your receipt.', 'my-plugin' ),
 	],
 ] );
+```
+
+A plugin that registers before `init` gives them as a function instead, asked
+the first time a word is shown: WordPress says so when anything is translated
+earlier.
+
+```php
+'labels' => static fn() => [ 'activate' => __( 'Unlock Updates', 'my-plugin' ) ],
 ```
 
 ## What the store answers

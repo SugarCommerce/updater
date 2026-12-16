@@ -372,6 +372,30 @@ final class LicenceTest extends TestCase {
 	}
 
 	/**
+	 * Words given as a function are asked for when one is first shown, and
+	 * once: registering translates nothing.
+	 */
+	public function test_labels_may_wait_until_they_are_shown(): void {
+		$asked   = 0;
+		$updater = $this->register(
+			[
+				'labels' => static function () use ( &$asked ): array {
+					++$asked;
+
+					return [ 'error_expired' => 'Out of date.' ];
+				},
+			]
+		);
+
+		$updater->state();
+		$this->assertSame( 0, $asked );
+
+		$this->assertSame( 'Out of date.', $updater->label( 'error_expired' ) );
+		$this->assertSame( 'Activate Licence', $updater->label( 'activate' ) );
+		$this->assertSame( 1, $asked );
+	}
+
+	/**
 	 * Activating forgets the update answer, here and in WordPress, and
 	 * starts the weekly check.
 	 */

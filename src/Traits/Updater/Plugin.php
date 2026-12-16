@@ -12,6 +12,7 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\Updater\Traits\Updater;
 
+use Closure;
 use SugarCommerce\Updater\Labels;
 use WP_Error;
 
@@ -269,6 +270,10 @@ trait Plugin {
 	/**
 	 * One word or sentence, as configured or translated.
 	 *
+	 * The plugin's own words are asked for here, the first time one is
+	 * shown, when it gave them as a function: a plugin that registers before
+	 * `init` may not translate anything yet.
+	 *
 	 * @param string $key       The label.
 	 * @param mixed  ...$values Anything it has placeholders for.
 	 *
@@ -276,7 +281,12 @@ trait Plugin {
 	 * @since 1.0.0
 	 */
 	public function label( string $key, mixed ...$values ): string {
-		$this->labels ??= array_merge( Labels::defaults(), $this->is_theme() ? Labels::theme() : [], array_map( 'strval', (array) $this->config['labels'] ) );
+		if ( null === $this->labels ) {
+			$own = $this->config['labels'];
+			$own = $own instanceof Closure ? $own() : $own;
+
+			$this->labels = array_merge( Labels::defaults(), $this->is_theme() ? Labels::theme() : [], array_map( 'strval', (array) $own ) );
+		}
 
 		$label = $this->labels[ $key ] ?? $key;
 
