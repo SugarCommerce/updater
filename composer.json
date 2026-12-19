@@ -1,6 +1,6 @@
 {
   "name": "sugarcommerce/updater",
-  "description": "Updates for a paid plugin or theme from the store that sold it: a licence key box, Activate and Deactivate, new versions and their details on the Plugins and Themes screens, and a word when the licence runs out.",
+  "description": "Updates for paid WordPress plugins and themes, by licence key.",
   "type": "library",
   "license": "GPL-2.0-or-later",
   "homepage": "https://github.com/sugarcommerce/updater",
